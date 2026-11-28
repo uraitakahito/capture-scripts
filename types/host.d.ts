@@ -44,7 +44,7 @@ declare var __bh: {
     error(message: string, data?: object): void;
   };
   /**
-   * capture script の結果を 1 回述べる。誰の行かと経過 ms を付けるのも、記録に残るのも、シークレットの値を
+   * Capture script の結果を 1 回述べる。誰の行かと経過 ms を付けるのも、記録に残るのも、シークレットの値を
    * 伏せるのも log と同じ。引数が 2 つ (古い `report(id, data)`) か、data が object でなければ投げる。
    * reachedBottom と scrollSteps を述べた行は、datapackage.json の coverage になる
    */

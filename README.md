@@ -87,7 +87,7 @@ globalThis.__bh = {
     error(message, data) { /* … */ },
   },
 
-  // capture script の結果を 1 回述べる。id は書かない（付けるのは log と同じく BrowserHive）。
+  // Capture script の結果を 1 回述べる。id は書かない（付けるのは log と同じく BrowserHive）。
   // 引数が 2 つ（古い report(id, data)）か、data が object でなければ投げる
   report(data) { /* … */ },
 };
