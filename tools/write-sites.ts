@@ -1,5 +1,5 @@
 /**
- * サイト用のスクリプトに catalog.json の sites を書き込む係。字ではなく構文木で探すので、コメントや文字列の中の
+ * サイト用の capture scripts に catalog.json の sites を書き込む係。字ではなく構文木で探すので、コメントや文字列の中の
  * `onSite()` には触らず、`onSite( )` のような書き方でも同じ結果になる。
  *
  * 書き込む比較は `===` を `||` で繋ぐ。`Array.prototype.includes` は相手のサイトの JS が差し替えられる。

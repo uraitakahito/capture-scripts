@@ -1,8 +1,8 @@
 /**
- * 外のライブラリを束ねるスクリプトの目印と、束ね方。`tools/build.mjs` が `generated/` に書き、`tools/check.mjs` と
+ * 外のライブラリを束ねる capture scripts の目印と、束ね方。`tools/build.mjs` が `generated/` に書き、`tools/check.mjs` と
  * `test/bundle.test.mjs` が同じ関数で作り直して比べる。
  *
- * 束ねたスクリプトは import の無い 1 本の JS (esbuild の IIFE・minify) で、`generated/<名前>` の先頭に `// @ts-nocheck` を
+ * 束ねた capture scripts は import の無い 1 本の JS (esbuild の IIFE・minify) で、`generated/<名前>` の先頭に `// @ts-nocheck` を
  * 置く。型は束ねる前の `scripts/<名前>` を tsc が見る (tsconfig.json)。束ねた JS を tsc に意味を検査させると、
  * ライブラリの JS の型の緩さに当たって通らない。ts-compile-service も `// @ts-nocheck` の在る TS として受ける。
  */
@@ -15,7 +15,7 @@ import { build } from "esbuild";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * 束ねるスクリプト。鍵は `scripts/` の中の名前。
+ * 束ねる capture scripts。鍵は `scripts/` の中の名前。
  * - `packages`: ソースが import してよい package。ここに無い物を import すると `tools/check.mjs` が止める
  * - `versions`: esbuild の define で版の文字列に置き換える識別子 → 版を読む package。ソースは `declare const` で宣言する。
  *   外から読みに行く部品 (WASM など) の URL の版を、束ねた JS の版と揃えるため
@@ -46,7 +46,7 @@ export const installed = (name) => {
 /** `scripts/<name>` を束ねた `generated/<name>` の中身 */
 export const bundle = async (name) => {
   const spec = BUNDLES[name];
-  if (spec === undefined) throw new Error(`${name} は束ねるスクリプトではない (tools/bundle.mjs の BUNDLES)`);
+  if (spec === undefined) throw new Error(`${name} は束ねる capture script ではない (tools/bundle.mjs の BUNDLES)`);
   const define = Object.fromEntries(
     Object.entries(spec.versions).map(([identifier, pkg]) => [identifier, JSON.stringify(installed(pkg).version)]),
   );

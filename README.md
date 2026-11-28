@@ -1,11 +1,11 @@
 # capture-scripts
 
-BrowserHive が取り込むページの中で走らせるスクリプト。TypeScript で書く。
+BrowserHive が取り込むページの中で走らせる capture scripts。TypeScript で書く。
 
 **サーバは顔ぶれを持たない。** [BrowserHive](https://github.com/uraitakahito/browserhive) v11.0.0 から、
-組み込みの behavior もサイト別の behavior も無くなった。送らなければスクリプトは 1 本も走らず、
+組み込みの behavior もサイト別の behavior も無くなった。送らなければ capture scripts は 1 本も走らず、
 受け皿すら注入されない —— **それでも取り込みは成功し、アーカイブも出る**。BrowserHive 自身の計測や
-成果物のための読み取りは、スクリプトを送らない取り込みでもページに入る
+成果物のための読み取りは、capture scripts を送らない取り込みでもページに入る
 （BrowserHive の `docs-site/src/content/docs/behaviors.md`）。
 
 走らせるものを決めるのは頼む側で、その「走らせてよいものの一覧」がここに在る。
@@ -21,17 +21,17 @@ capture-scripts  ──→  capture-ledger  ──→  Windmill の flow  ──
 
 | | |
 |---|---|
-| `scripts/*.ts` | ページの中で走らせるスクリプトを書く所。サイト用でも束ねる物でもなければ、書いたままのバイト列が登録される |
-| `generated/*.ts` | サイト用のスクリプトに `sites` を書き込んだ TS と、束ねるスクリプトを import する package ごと 1 本にした JS（先頭に `// @ts-nocheck`）。`pnpm run build` が作り、commit する。登録されるのはこちら |
+| `scripts/*.ts` | ページの中で走らせる capture scripts を書く所。サイト用でも束ねる物でもなければ、書いたままのバイト列が登録される |
+| `generated/*.ts` | サイト用の capture scripts に `sites` を書き込んだ TS と、束ねる capture scripts を import する package ごと 1 本にした JS（先頭に `// @ts-nocheck`）。`pnpm run build` が作り、commit する。登録されるのはこちら |
 | `types/host.d.ts` | 受け皿 `__bh` の型。[ts-compile-service](https://github.com/uraitakahito/ts-compile-service) にも写される（下の「2 つの門番」） |
 | `types/authoring.d.ts` | `onSite()` と `catalogSites()` の宣言。書く所（`scripts/`）でだけ見える。ts-compile-service へは写さない |
 | `catalog.json` | ソースが自分では言えないこと —— `id` と `phase`、capture-ledger が読む `file`、一言の `summary`、サイト用なら `sites`、既定に入れないなら `default`、シークレットを読むなら `params`（変数の `params` はソースの宣言の写し） |
 | `tsconfig.json` | strict と `erasableSyntaxOnly`。enum のような「剥がして消えない構文」を書かせない。束ねる package の型は `moduleResolution: "bundler"` で引く |
 | `tsconfig.generated.json` | `generated/` を `types/authoring.d.ts` なしで見る。書き込み損ねた `onSite()` はここで `TS2304` になる。束ねた JS は `// @ts-nocheck` なので構文だけを見る |
-| `tools/check.mjs` | `pnpm run check` の最後。`catalog.json` と一致するか・対象サイト（`sites`）と `default` の形・見分けの形と `generated/` の古さ・束ねるスクリプトの import と束の古さ・`params` の形と source との一致・`import` の形・sha256 はいくつか（前は tsc と試験） |
+| `tools/check.mjs` | `pnpm run check` の最後。`catalog.json` と一致するか・対象サイト（`sites`）と `default` の形・見分けの形と `generated/` の古さ・束ねる capture scripts の import と束の古さ・`params` の形と source との一致・`import` の形・sha256 はいくつか（前は tsc と試験） |
 | `tools/read-params.ts` | `defineParams` の宣言を走らせずに読む係。[ts-compile-service](https://github.com/uraitakahito/ts-compile-service) にも 1 バイトも変えずに写される |
-| `tools/build.mjs`・`tools/write-sites.ts` | `pnpm run build`。`sites` を TS に書き込み、束ねるスクリプトを束ねて、`generated/` を作る |
-| `tools/bundle.mjs` | 束ねるスクリプトの目印（`BUNDLES`）と束ね方（esbuild）。`tools/build.mjs`・`tools/check.mjs`・試験が同じ物を読む（下の「外のライブラリを束ねる」） |
+| `tools/build.mjs`・`tools/write-sites.ts` | `pnpm run build`。`sites` を TS に書き込み、束ねる capture scripts を束ねて、`generated/` を作る |
+| `tools/bundle.mjs` | 束ねる capture scripts の目印（`BUNDLES`）と束ね方（esbuild）。`tools/build.mjs`・`tools/check.mjs`・試験が同じ物を読む（下の「外のライブラリを束ねる」） |
 | `test/*.test.mjs` | 書き込みと見分けの判定の試験と、束ねた JS の形の試験 |
 | `examples/*.ts` | 書き方の見本。配らないので `catalog.json` には載せず、tsc だけが読む |
 
@@ -55,10 +55,10 @@ esbuild と `@mediapipe/tasks-vision`（`face-mustache` を束ねるため。束
 
 ## 受け皿 —— ページの中で使えるもの
 
-BrowserHive はスクリプトを走らせる前に、**受け皿 `__bh`** を 1 つだけ注入する。
-スクリプトのために入れるコードはこれだけで、アーカイブの `behaviors/runtime.js` に
+BrowserHive は capture scripts を走らせる前に、**受け皿 `__bh`** を 1 つだけ注入する。
+Capture scripts のために入れるコードはこれだけで、アーカイブの `behaviors/runtime.js` に
 そのまま残る（BrowserHive が自分の計測のために入れるコードは別。要求が `recordRandom: true` を頼んだ取り込みには、
-ページの JS が受け取る乱数を記録するスクリプトも入り、`random/recorder.js` に残る。この repo のスクリプトからは使えない）。
+ページの JS が受け取る乱数を記録するスクリプトも入り、`random/recorder.js` に残る。この repo の capture scripts からは使えない）。
 受け皿のコードは値を含まない定数で（BrowserHive の版が同じなら同じバイト列）、
 予算・版の設定・クロールごとの値は、注入の直後に引数で渡される。
 
@@ -67,7 +67,7 @@ globalThis.__bh = {
   // 版の設定（登録するときの --options）を id で引く。中身は検査されていない
   opts: { autoscroll: { maxSteps: 80 } },
 
-  // クロールごとの変数。スクリプトは直に読まず、defineParams で読む（下の「クロールごとの値」）
+  // クロールごとの変数。Capture scripts は直に読まず、defineParams で読む（下の「クロールごとの値」）
   vars: { query: "個人情報" },
 
   // クロールごとのシークレット。params（kind: secret）で宣言した名前。値は文字列で、WARC からは既定で隠す
@@ -87,7 +87,7 @@ globalThis.__bh = {
     error(message, data) { /* … */ },
   },
 
-  // スクリプトの結果を 1 回述べる。id は書かない（付けるのは log と同じく BrowserHive）。
+  // Capture script の結果を 1 回述べる。id は書かない（付けるのは log と同じく BrowserHive）。
   // 引数が 2 つ（古い report(id, data)）か、data が object でなければ投げる
   report(data) { /* … */ },
 };
@@ -115,17 +115,17 @@ import { z } from "zod";
 })();
 ```
 
-誰の行かは、スクリプトの関数が積んだ stack から BrowserHive が決める。`setTimeout` の中のように
-待たない続きで書いた行も、書いたスクリプトに付く。見本は `egov-law-search` の、検索窓が無いときの `log.warn`。
+誰の行かは、capture script の関数が積んだ stack から BrowserHive が決める。`setTimeout` の中のように
+待たない続きで書いた行も、書いた capture script に付く。見本は `egov-law-search` の、検索窓が無いときの `log.warn`。
 
 **既定値はソースの中にしか置かない。** `catalog.json` に写すと 2 か所になり、必ず片方が腐る。
-配備ごとに変えたい値は、登録するときに渡すもの（`--options`）で、スクリプトの性質ではない。
+配備ごとに変えたい値は、登録するときに渡すもの（`--options`）で、capture scripts の性質ではない。
 クロールごとに変えたい値は、`defineParams` で宣言して頼みで渡すもの（下の「クロールごとの値」）。
 任意の値の既定は `.optional()` と `??` で書く。`.default` は読めない（`pnpm run check` が止める）。
 
 ## 2 つの phase —— `phase`
 
-`catalog.json` の `phase` が、BrowserHive がどちらの時（phase）にスクリプトを差し込むかを決める。
+`catalog.json` の `phase` が、BrowserHive がどちらの時（phase）に capture scripts を差し込むかを決める。
 **約束が違うので、混ぜられない。**
 
 | | `behavior` | `preload` |
@@ -139,10 +139,10 @@ import { z } from "zod";
 無ければ運用する人が `--phase` で手打ちすることになり、打ち間違えると
 「遷移の前に入れるはずのコードが、読み込みの後に 1 回だけ走って、しかも成功する」。
 
-## サイト用のスクリプト —— `sites`
+## サイト用の capture scripts —— `sites`
 
-決まったサイトの頁でだけ意味のあるスクリプトには、`catalog.json` に対象サイト `sites`（ホスト名の列）を書く。
-対象サイトを省いたスクリプトは、今までどおりどこでも走る。この repo の見本は `egov-law-search` で、
+決まったサイトの頁でだけ意味のある capture scripts には、`catalog.json` に対象サイト `sites`（ホスト名の列）を書く。
+対象サイトを省いた capture scripts は、今までどおりどこでも走る。この repo の見本は `egov-law-search` で、
 [e-Gov 法令検索](https://laws.e-gov.go.jp/)の頁の中で法令名を引き（語は必須の変数 `query`）、件数と法令名を報告する。
 
 ```json
@@ -169,14 +169,14 @@ import { z } from "zod";
 いまの `catalog.json` の形は `profile` が `capture-scripts/6` で、`/5` までの capture-ledger は断る
 （対象サイトや `default` や `params` や `archive` を黙って捨てることはない）。
 
-**対象サイトを使うのは capture-ledger。** 対象サイトのあるスクリプトを、クロールの起点のどれかがそのサイトに
+**対象サイトを使うのは capture-ledger。** 対象サイトのある capture scripts を、クロールの起点のどれかがそのサイトに
 あるときだけ入れる —— `scripts` を省いたクロールでは起点に合う物を自分で選び、起点に合わない
 物を名指せば 400 で断る。[capture-workbench](https://github.com/uraitakahito/capture-workbench) は対象サイトを見せ、新しいクロールの画面で同じ決まりのとおりに選ぶ。
 
 - **書けるのは小文字のホスト名だけ。** IDN は punycode で書く。ポート・scheme・`*` は書けない。
   照らすのは起点の `new URL(…).hostname` との完全一致で、`example.com` と `www.example.com` は別
   （両方要るなら両方書く）
-- **見分けの行も書く。** 決まりはクロールの単位で、リンクを辿って別のホストへ出た頁でも、スクリプトは走る。
+- **見分けの行も書く。** 決まりはクロールの単位で、リンクを辿って別のホストへ出た頁でも、capture scripts は走る。
   IIFE の最初の文に `if (!onSite()) return;` と書く。ホスト名は書かない
 - **`pnpm run build` を流す。** `sites` を比較の式にして TS に書き込み、`generated/<id>.ts` を作る。`catalog.json` の
   `file` はこちらを指す。`pnpm run check` は作り直して比べるので、流し忘れも見分けの形の違いも止まる
@@ -196,11 +196,11 @@ import { z } from "zod";
 ```
 
 `onSite()` と `catalogSites()`（`sites` の値の配列）は書き込まれて消えるので、ページの中にも ts-compile-service にも無い。
-その場の TS や `scripts add` で入れるスクリプトは、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
+その場の TS や `scripts add` で入れる capture scripts は、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
 `Array.prototype.includes` は相手のサイトの JS が差し替えられる。
 
-**撮れないサイトのスクリプトは足さない。** capture-ledger のクロールは robots.txt を守るので、robots が断る頁
-（たとえば Google の `/search`）では、スクリプトは 1 度も走らない。
+**撮れないサイトの capture scripts は足さない。** capture-ledger のクロールは robots.txt を守るので、robots が断る頁
+（たとえば Google の `/search`）では、capture scripts は 1 度も走らない。
 
 首相官邸（`www.kantei.go.jp`）も入れていない（2026-10-29 に確かめた）。`HeadlessChrome` と名乗る取得には、
 トップも検索の頁も CSS も 404 を返す（BrowserHive は headless の Chrome で、名乗りを替えない）。
@@ -213,11 +213,11 @@ import { z } from "zod";
 省いたクロールと、新しいクロールの画面の初めの順に使う。人はその画面の ↑↓ で、そのクロールの順を変えられる。
 
 `autofetch` を最後に置くのは、読んだ時点でページに書かれている候補しか取りに行かないから。`autoscroll` の
-遅延読み込みとサイト用のスクリプトの操作で候補が増えた後に走らせる。
+遅延読み込みとサイト用の capture scripts の操作で候補が増えた後に走らせる。
 
-## 既定に入らないスクリプト —— `default`
+## 既定に入らない capture scripts —— `default`
 
-`catalog.json` の項目に `"default": false` を書くと、そのスクリプトは capture-ledger の既定に入らない。
+`catalog.json` の項目に `"default": false` を書くと、その capture script は capture-ledger の既定に入らない。
 capture-ledger は取り込みのときにこれを `enabled` に写し、`scripts` を省いたクロール（新しいクロールの画面の
 初めのチェックと、`scripts` を省いて作った予定の回）では走らせない。名指しすれば走る。省けば既定に入る。
 
@@ -243,12 +243,12 @@ BrowserHive の本文の取り方を直した後で考え直す。
 
 版の設定（`--options`）は登録するときに決まり、同じ版のクロールは全部同じ値を読む。
 **クロールごとに変えたい値**（検索語、サイトの鍵）は、変数かシークレットで読む。名前は英小文字で始め、
-英小文字・数字・`_` で 64 字まで（`^[a-z][a-z0-9_]*$`）。名前の空間は capture-ledger の中で 1 つ —— 2 本のスクリプトが同じ名前を
+英小文字・数字・`_` で 64 字まで（`^[a-z][a-z0-9_]*$`）。名前の空間は capture-ledger の中で 1 つ —— 2 本の capture script が同じ名前を
 宣言すれば、同じ値を読む（形が違う宣言を並べれば capture-ledger が 400 で断る）。
 
 ### 変数 —— `defineParams`
 
-変数は値が記録に残る（WACZ の `settings.variables`・capture-ledger の行・workbench）。スクリプトの中で宣言して読む。
+変数は値が記録に残る（WACZ の `settings.variables`・capture-ledger の行・workbench）。Capture scripts の中で宣言して読む。
 
 ```ts
 import { z } from "zod";
@@ -269,16 +269,16 @@ import { z } from "zod";
 - **宣言は走らせずに読む**（`tools/read-params.ts`）。書けるのは `z.object({ 名前: 値 })` で、値は `z.string()` か `z.enum([…])`、
   続けられるのは `.min`・`.max`・`.length`・`.optional`・`.describe` だけ。引数はリテラルだけ。ほかは `BH0002`。
   `.default` は既定をソースの外から読めなくし、`.regex` は利用者の正規表現を capture-ledger で走らせることになるので読まない
-- **値は文字列だけ。** 数や JSON はスクリプトが読み替える
+- **値は文字列だけ。** 数や JSON は capture scripts が読み替える
 - **1 本に 1 回。** `__bh.vars` は直に読めない（型に無く、`@ts-nocheck` でも `BH0005` で止まる）。`preload` では使えない（`BH0004`）
 - **`zod/mini` では宣言できない。** `defineParams` は `zod` の型を受ける
 - **`z` を宣言の中でしか読まなければ、Zod は JS に入らない。** `defineParams(…)` は JS で `globalThis.__bh.vars` に置き換わる
 
-**頼みで渡す**（capture-ledger の `POST /api/crawls` の `variables`。workbench の新しいクロールの画面は、選んだスクリプトの宣言から
+**頼みで渡す**（capture-ledger の `POST /api/crawls` の `variables`。workbench の新しいクロールの画面は、選んだ capture scripts の宣言から
 欄を作る）。宣言に無い名前を渡せば、`.min` などに合わない値を渡せば、capture-ledger が 400 で断る。
 
-capture-ledger は `catalog.json` しか読まないので、**スクリプト集の変数は `catalog.json` の `params` に写す**
-（`summary` は `.describe` の字で、スクリプト集では必須）。`pnpm run check` が 1 つでも違えば止め、正しい形を出す。
+capture-ledger は `catalog.json` しか読まないので、**この repo の capture scripts の変数は `catalog.json` の `params` に写す**
+（`summary` は `.describe` の字で、この repo では必須）。`pnpm run check` が 1 つでも違えば止め、正しい形を出す。
 
 ```json
 { "name": "query", "kind": "variable", "required": true, "summary": "検索語", "schema": { "type": "string", "minLength": 1 } }
@@ -292,7 +292,7 @@ capture-ledger は `catalog.json` しか読まないので、**スクリプト�
 { "name": "api_token", "kind": "secret", "required": true, "summary": "サイトの API の鍵" }
 ```
 
-- `required` は省けば false。渡されなければスクリプトは undefined を読む。true の物が無いクロールは capture-ledger が 400 で断る
+- `required` は省けば false。渡されなければ capture scripts は undefined を読む。true の物が無いクロールは capture-ledger が 400 で断る
 - `summary` は説明。空は書けない。**既定値は書けない**（既定はソースの中に。知らない鍵は `check` が止める）
 - `archive` は省けば WARC から隠す。値を WARC に残すなら `"keep"` と書く（下の「WARC に残すか」）。書けるのは
   kind が `secret` の宣言だけで、値は `"keep"` だけ
@@ -309,13 +309,13 @@ capture-ledger は在るかだけを確かめ（無ければ 400 で名前と pa
 
 #### WARC に残すか —— `archive`
 
-**WARC からは既定で隠す**（BrowserHive v29.0.0 から）。スクリプトが値を通信に載せても（URL・見出し・本文）、サイトが
+**WARC からは既定で隠す**（BrowserHive v29.0.0 から）。Capture scripts が値を通信に載せても（URL・見出し・本文）、サイトが
 値を返しても、BrowserHive は WARC の中でそれを `***` に置き換える。WARC の外（文書の URL・ページの文字と題・写し・
 ツリー・ログ・`.links.json`）でも置き換える。
 
 置き換えるのは値と、その符号化した形だけ（% の符号化・form・JSON・HTML・base64・Basic 認証）。**値から作った物
-（ハッシュや暗号文）と、サイトが新しく返した token は追わない** —— スクリプトが値をハッシュにして送れば、そのハッシュは
-WARC に残る。置き換えない所（スクリプトのコード・変数など）に同じ字が在れば、取り込みは失敗し、WACZ は置かれない。
+（ハッシュや暗号文）と、サイトが新しく返した token は追わない** —— capture scripts が値をハッシュにして送れば、そのハッシュは
+WARC に残る。置き換えない所（capture scripts のコード・変数など）に同じ字が在れば、取り込みは失敗し、WACZ は置かれない。
 
 隠すシークレットのある取り込みには決まりがあり、外れれば BrowserHive が撮る前に 400 で断る（文には名前だけが出る）。
 
@@ -335,18 +335,18 @@ WARC に残る。置き換えない所（スクリプトのコード・変数な
 `/6` を読む capture-ledger は、この宣言から BrowserHive の `secretArchive`（`{ "api_token": "keep" }`）を組み、Windmill の flow が
 渡す。どのシークレットを残したかは、WACZ の `settings.secretArchive` に残る。
 
-この repo にシークレットを読む見本は無い（秘密を要するサイトのスクリプトが無い）。
+この repo にシークレットを読む見本は無い（秘密を要するサイトの capture scripts が無い）。
 
 ## Zod —— 読んだ値の形を確かめる
 
-`behavior` のスクリプトは [Zod](https://zod.dev/) を読める。先頭の文に、次のどちらかを書く。
+`behavior` の capture scripts は [Zod](https://zod.dev/) を読める。先頭の文に、次のどちらかを書く。
 
 ```ts
 import { z } from "zod";        // 使う名前（z.object など）だけが JS に入る。目安 85 KB
 import * as z from "zod/mini";  // 関数で組む小さい版。目安 15 KB
 ```
 
-JS に束ねるのは ts-compile-service で、型は dev の依存の `zod` から付く。`import` の無いスクリプトの JS は変わらない。
+JS に束ねるのは ts-compile-service で、型は dev の依存の `zod` から付く。`import` の無い capture scripts の JS は変わらない。
 見本は `examples/zod-in-page.ts`。
 
 - **受けるのはこの 2 形だけ。** 別名（`import { z as zod }`）・既定の import・`import type` は ts-compile-service が
@@ -363,7 +363,7 @@ JS に束ねるのは ts-compile-service で、型は dev の依存の `zod` か
 
 ## 外のライブラリを束ねる —— `face-mustache`
 
-ts-compile-service が束ねるのは Zod だけ。ほかのライブラリを使うスクリプトは、この repo の `pnpm run build` が
+ts-compile-service が束ねるのは Zod だけ。ほかのライブラリを使う capture scripts は、この repo の `pnpm run build` が
 esbuild で package ごと 1 本の JS（IIFE・minify）に束ね、`generated/<id>.ts` に書く。登録されるのはこの束で、
 capture-ledger の `sha256` も、WACZ の `behaviors/custom.jsonl` に残る JS も、ライブラリのコードを含む。
 
@@ -381,7 +381,7 @@ capture-ledger の `sha256` も、WACZ の `behaviors/custom.jsonl` に残る JS
 - **1.x の `@mediapipe/tasks-vision` は使わない。** 使い方の統計を外（`odml.pa.googleapis.com`）へ送る
 - **読み込み元を替える設定は持たない。** 版の設定（`--options`）は WACZ に残らないので、替えると何を読んだかが記録から言えなくなる
 
-束ねるスクリプトを足すには、`tools/bundle.mjs` の `BUNDLES` に `scripts/` の中の名前と、import してよい package
+束ねる capture scripts を足すには、`tools/bundle.mjs` の `BUNDLES` に `scripts/` の中の名前と、import してよい package
 （`packages`）と、版を入れる識別子（`versions`）を書き、package を devDependencies に版ちょうどで足す。
 `catalog.json` の `file` は `generated/<id>.ts`。`pnpm run check` と試験が見ること:
 

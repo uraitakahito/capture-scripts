@@ -1,4 +1,4 @@
-/** 束ねたスクリプト（tools/bundle.mjs の BUNDLES）の形。頁の中の動きは見ない（本物のブラウザが要る）。 */
+/** 束ねた capture scripts（tools/bundle.mjs の BUNDLES）の形。頁の中の動きは見ない（本物のブラウザが要る）。 */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

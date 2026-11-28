@@ -8,10 +8,10 @@
  *    `.ts` が全部列挙されている (サイト用と束ねる物は `generated/` の同じ名前で) / `id` が重複しない /
  *    `phase` が 2 値のどちらか。
  * 2. **対象サイト (`sites`) の形** —— 書くなら小文字のホスト名を 1 本以上・重複なし
- *    (capture-ledger の CHECK と同じ式)。サイト用のスクリプトも、選ばれればどの頁でも走るので、`scripts/` が
+ *    (capture-ledger の CHECK と同じ式)。サイト用の capture scripts も、選ばれればどの頁でも走るので、`scripts/` が
  *    IIFE 1 つで、その最初の文が `if (!onSite()) return;` であることを構文木で見る。`generated/` は
- *    作り直して比べ、古い物と作る物の無い物を止める。`sites` の無いスクリプトが `onSite()` を読むのも止める。
- * 3. **束ねるスクリプト (`tools/bundle.mjs` の `BUNDLES`) の形** —— `file` は `generated/<name>` を指し、`generated/` は
+ *    作り直して比べ、古い物と作る物の無い物を止める。`sites` の無い capture scripts が `onSite()` を読むのも止める。
+ * 3. **束ねる capture scripts (`tools/bundle.mjs` の `BUNDLES`) の形** —— `file` は `generated/<name>` を指し、`generated/` は
  *    作り直して比べる。束ねた JS に `import`・`export` が無いこと (ts-compile-service が束ね直そうとしない形)、
  *    束ねるソース (`scripts/<name>`) が import するのは `BUNDLES` の `packages` に名指した package だけであること。
  * 4. **クロールごとの値の宣言 (`params`) の形と、source との一致** —— name の綴り・kind・required・
@@ -21,9 +21,9 @@
  *    宣言した名前を source が `__bh.secrets.<名前>` で読んでいること、逆に読んでいる名前は宣言に在ること
  *    (コメントは除いて見る。`["名前"]` の形は見ない)。書き忘れと綴り違いを、登録する前に止める。
  * 5. **`import` の形** —— 受けるのは `import { z } from "zod"` と `import * as z from "zod/mini"` の 2 つで、
- *    先頭の文に 1 つだけ。`phase: preload` のスクリプトには `import` も `defineParams` も書けない。tsc は
+ *    先頭の文に 1 つだけ。`phase: preload` の capture scripts には `import` も `defineParams` も書けない。tsc は
  *    どの形でも通すので、ここで見ないと tag の後にクロールの段で初めて落ちる (ts-compile-service の
- *    `BH0003`・`BH0004` と同じ決まり)。束ねるスクリプトの import は 3. で見る。
+ *    `BH0003`・`BH0004` と同じ決まり)。束ねる capture scripts の import は 3. で見る。
  * 6. **sha256 を印字する** —— capture-ledger (`pnpm run scripts list`) に並ぶ digest と、
  *    目で突き合わせられるように。capture-ledger が打つのは、`file` が指す TS のバイト列に対する値。
  *
@@ -197,7 +197,7 @@ for (const script of catalog.scripts) {
   if (script.default !== undefined && typeof script.default !== "boolean") {
     fail(`${where}: default は true か false（省けば既定に入る）`);
   }
-  // 対象サイトは省ける (どこでも走るスクリプト)。書くなら、小文字のホスト名を 1 本以上・重複なしで
+  // 対象サイトは省ける (どこでも走る capture script)。書くなら、小文字のホスト名を 1 本以上・重複なしで
   const sites = script.sites ?? [];
   if (script.sites !== undefined) {
     if (!Array.isArray(script.sites) || script.sites.length === 0) {
@@ -212,13 +212,13 @@ for (const script of catalog.scripts) {
     }
   }
 
-  // クロールごとの値の宣言。省けば値を読まないスクリプト。書くなら列で、1 つずつ形を見る。
+  // クロールごとの値の宣言。省けば値を読まない capture script。書くなら列で、1 つずつ形を見る。
   // 既定値は書けない —— 知らない鍵 (default・value …) はここで止める (README「既定値はソースの中にしか置かない」)
   const declaredVariables = [];
   const declaredSecrets = new Set();
   if (script.params !== undefined) {
     if (!Array.isArray(script.params)) {
-      fail(`${where}: params は宣言の列 (省けばクロールごとの値を読まないスクリプト)`);
+      fail(`${where}: params は宣言の列 (省けばクロールごとの値を読まない capture script)`);
     } else {
       const names = new Set();
       for (const param of script.params) {
@@ -314,13 +314,13 @@ for (const script of catalog.scripts) {
   const name = basename(String(script.file));
   const bundled = Object.hasOwn(BUNDLES, name);
   if (bundled && wanted.length > 0) {
-    fail(`${where}: 束ねるスクリプト (tools/bundle.mjs の BUNDLES) に sites は書けない (書き込みと束ねるのを組み合わせる形をまだ作っていない)`);
+    fail(`${where}: 束ねる capture scripts (tools/bundle.mjs の BUNDLES) に sites は書けない (書き込みと束ねるのを組み合わせる形をまだ作っていない)`);
   } else if (bundled) {
     // 型と import は束ねる前のソースで見る。generated/ は束ねた JS で、作り直して比べる
     const written = readFileSync(join(root, "scripts", name), "utf8");
-    if (readsSites(written)) fail(`${where}: sites の無いスクリプトが onSite() か catalogSites() を読む`);
+    if (readsSites(written)) fail(`${where}: sites の無い capture script が onSite() か catalogSites() を読む`);
     for (const problem of bundleImportProblems(written, BUNDLES[name].packages)) fail(`${where}: scripts/${name} の ${problem}`);
-    if (script.file !== `generated/${name}`) fail(`${where}: 束ねるスクリプトの file は generated/${name} を指す`);
+    if (script.file !== `generated/${name}`) fail(`${where}: 束ねる capture script の file は generated/${name} を指す`);
     else {
       if (ts.isExternalModule(ts.createSourceFile(name, source, ts.ScriptTarget.Latest))) {
         fail(`generated/${name} に import か export が在る —— 束ねた JS は 1 本で閉じる`);
@@ -336,10 +336,10 @@ for (const script of catalog.scripts) {
     if (!hasSiteGuard(written)) {
       fail(`${where}: scripts/${name} は IIFE 1 つにし、最初の文を if (!onSite()) return; にする`);
     }
-    if (script.file !== `generated/${name}`) fail(`${where}: サイト用のスクリプトの file は generated/${name} を指す`);
+    if (script.file !== `generated/${name}`) fail(`${where}: サイト用の capture script の file は generated/${name} を指す`);
     else if (source !== writeSites(written, wanted)) fail(`generated/${name} が古い —— pnpm run build を流す`);
   } else {
-    if (readsSites(source)) fail(`${where}: sites の無いスクリプトが onSite() か catalogSites() を読む`);
+    if (readsSites(source)) fail(`${where}: sites の無い capture script が onSite() か catalogSites() を読む`);
     if (script.file !== `scripts/${name}`) fail(`${where}: file は scripts/${name} を指す`);
   }
 
@@ -371,7 +371,7 @@ for (const name of readdirSync(join(root, "examples")).filter((file) => file.end
   }
 }
 
-// 作る物の無い生成物。作るのはサイト用のスクリプトと束ねるスクリプト
+// 作る物の無い生成物。作るのはサイト用の capture scripts と束ねる capture scripts
 const made = new Set(
   catalog.scripts
     .map((script) => ({ script, name: basename(String(script.file)) }))
@@ -382,7 +382,7 @@ for (const name of Object.keys(BUNDLES)) {
   if (!listed.has(name)) fail(`tools/bundle.mjs の BUNDLES の ${name} が catalog.json に無い`);
 }
 for (const name of existsSync(join(root, "generated")) ? readdirSync(join(root, "generated")) : []) {
-  if (!made.has(name)) fail(`generated/${name} を作るスクリプトが無い`);
+  if (!made.has(name)) fail(`generated/${name} を作る capture script が無い`);
 }
 
 if (problems.length > 0) {
