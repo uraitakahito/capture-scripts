@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * e-Gov 法令検索で法令名を検索し、答えの件数と法令名を報告する。
- * サイト用のスクリプトの見本で、対象サイトは `catalog.json` に書く。
+ * サイト用の capture script の見本で、対象サイトは `catalog.json` に書く。
  *
  * 頁は Vue の SPA で、読み込みの直後には検索窓がまだ無い —— 描かれるまで待つ。「検索」のボタンは
  * `type="button"` で、押しても文書は替わらない (答えは `/internal-api/SelectLaw.json` から引き、
