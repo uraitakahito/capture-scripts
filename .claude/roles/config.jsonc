@@ -4,7 +4,6 @@
   // CI（ci.yml）の中で、通信に依らず手元で流せる物: pnpm run check（typecheck・test・tools/check.mjs）。
   // 入れない物: audit（registry に聞く。通信に依る）・release-version。
   // 要る用意（worktree を作ったら、roster push の前に）: pnpm install。無いと、コードに依らず確かめが落ちる。
-  // roster push は origin/main のこの欄を読むので、変えた一覧は merge の後から効く。
   "push": {
     "checks": [
       {
