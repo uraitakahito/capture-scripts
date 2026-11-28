@@ -10,15 +10,15 @@
     "esbuild と @mediapipe/tasks-vision: build が face-mustache をライブラリごと 1 本の JS に束ねる",
     "(`tools/bundle.mjs`)。登録されるのは `generated/` の束で、ライブラリの版は WASM の URL にも入る。",
     "esbuild の build script を走らせない設定は `pnpm-workspace.yaml`。",
-    "`pnpm run build` は sites の在るスクリプトに sites を書き込み、束ねるスクリプトを束ねて、`generated/` に作る。",
+    "`pnpm run build` は sites の在る capture scripts に sites を書き込み、束ねる capture scripts を束ねて、`generated/` に作る。",
     "`scripts/`・sites・束ねる package の版を直したら流して、`generated/` も commit する。流し忘れは check が止める。",
     "`pnpm run check` は型 (`pnpm run typecheck`)・試験 (`pnpm run test`)・`tools/check.mjs` を順に流す。",
     "version はリリースの版 (タグ vX.Y.Z の v を除いた物)。題が `release: vX.Y.Z — 要約` の PR で上げ、",
     "merge の commit にタグを打つ。`.github/workflows/release-version.yml` が、その PR の題と version を比べる。"
   ],
-  "version": "0.14.1",
+  "version": "0.14.2",
   "private": true,
-  "description": "BrowserHive のページの中で走らせるスクリプト。TypeScript で書き、capture-ledger が配り、ts-compile-service が JS にする",
+  "description": "BrowserHive のページの中で走らせる capture scripts。TypeScript で書き、capture-ledger が配り、ts-compile-service が JS にする",
   "type": "module",
   "engines": {
     "node": ">=26"

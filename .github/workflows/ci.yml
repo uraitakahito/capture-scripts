@@ -1,7 +1,7 @@
 name: ci
 
 # 依存はどれも dev の物 (capture-ledger は catalog.json の file が指す TS のバイト列を持ち、ts-compile-service が
-# JS にする。ページの中で評価されるのはその JS。esbuild で束ねたスクリプトは、ライブラリごと generated/ に在る)。
+# JS にする。ページの中で評価されるのはその JS。esbuild で束ねた capture scripts は、ライブラリごと generated/ に在る)。
 # tsc が型の門番の 1 か所目 —— **型が通らない TS は tag にならない**。2 か所目は ts-compile-service
 # (クロールの段ごとに同じ型検査)。
 #
