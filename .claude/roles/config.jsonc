@@ -1,0 +1,16 @@
+// roster（uraitakahito/roster）の担当が push するときの設定。書いていない欄は既定のまま。
+{
+  // roster push が、push の前に流す確かめ（書き方は roster の docs-site の設定のページの「push の前の確かめ」）。
+  // CI（ci.yml）の中で、通信に依らず手元で流せる物: pnpm run check（typecheck・test・tools/check.mjs）。
+  // 入れない物: audit（registry に聞く。通信に依る）・release-version。
+  // 要る用意（worktree を作ったら、roster push の前に）: pnpm install。無いと、コードに依らず確かめが落ちる。
+  // roster push は origin/main のこの欄を読むので、変えた一覧は merge の後から効く。
+  "push": {
+    "checks": [
+      {
+        "name": "check",
+        "run": ["pnpm", "run", "check"],
+      },
+    ],
+  },
+}
