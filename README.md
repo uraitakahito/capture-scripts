@@ -58,7 +58,7 @@ esbuild と `@mediapipe/tasks-vision`（`face-mustache` を束ねるため。束
 BrowserHive はスクリプトを走らせる前に、**受け皿 `__bh`** を 1 つだけ注入する。
 スクリプトのために入れるコードはこれだけで、アーカイブの `behaviors/runtime.js` に
 そのまま残る（BrowserHive が自分の計測のために入れるコードは別。要求が `recordRandom: true` を頼んだ取り込みには、
-ページの JS が受け取る乱数を控えるスクリプトも入り、`random/recorder.js` に残る。この repo のスクリプトからは使えない）。
+ページの JS が受け取る乱数を記録するスクリプトも入り、`random/recorder.js` に残る。この repo のスクリプトからは使えない）。
 受け皿のコードは値を含まない定数で（BrowserHive の版が同じなら同じバイト列）、
 予算・版の設定・クロールごとの値は、注入の直後に引数で渡される。
 
