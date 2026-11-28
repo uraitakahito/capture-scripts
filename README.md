@@ -196,7 +196,7 @@ import { z } from "zod";
 ```
 
 `onSite()` と `catalogSites()`（`sites` の値の配列）は書き込まれて消えるので、ページの中にも ts-compile-service にも無い。
-その場の TS や `scripts add` で入れる capture scripts は、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
+その場の TS や `capture-scripts add` で入れる capture scripts は、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
 `Array.prototype.includes` は相手のサイトの JS が差し替えられる。
 
 **撮れないサイトの capture scripts は足さない。** capture-ledger のクロールは robots.txt を守るので、robots が断る頁
@@ -401,8 +401,8 @@ capture-ledger の `sha256` も、WACZ の `behaviors/custom.jsonl` に残る JS
 まとめて登録する（capture-ledger 側）:
 
 ```sh
-pnpm run scripts import .upstream/capture-scripts
-pnpm run scripts list
+pnpm run capture-scripts import .upstream/capture-scripts
+pnpm run capture-scripts list
 ```
 
 同じバイト列を入れ直しても**版は増えない**。capture-ledger が持つのはソースのバイト列で、

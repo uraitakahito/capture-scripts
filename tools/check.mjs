@@ -24,7 +24,7 @@
  *    先頭の文に 1 つだけ。`phase: preload` の capture scripts には `import` も `defineParams` も書けない。tsc は
  *    どの形でも通すので、ここで見ないと tag の後にクロールの段で初めて落ちる (ts-compile-service の
  *    `BH0003`・`BH0004` と同じ決まり)。束ねる capture scripts の import は 3. で見る。
- * 6. **sha256 を印字する** —— capture-ledger (`pnpm run scripts list`) に並ぶ digest と、
+ * 6. **sha256 を印字する** —— capture-ledger (`pnpm run capture-scripts list`) に並ぶ digest と、
  *    目で突き合わせられるように。capture-ledger が打つのは、`file` が指す TS のバイト列に対する値。
  *
  * ## 何を見ないか

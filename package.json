@@ -16,7 +16,7 @@
     "version はリリースの版 (タグ vX.Y.Z の v を除いた物)。題が `release: vX.Y.Z — 要約` の PR で上げ、",
     "merge の commit にタグを打つ。`.github/workflows/release-version.yml` が、その PR の題と version を比べる。"
   ],
-  "version": "0.14.2",
+  "version": "0.14.3",
   "private": true,
   "description": "BrowserHive のページの中で走らせる capture scripts。TypeScript で書き、capture-ledger が配り、ts-compile-service が JS にする",
   "type": "module",
