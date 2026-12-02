@@ -8,8 +8,9 @@
  * Web Capture の依存は、公開から 72 時間を過ぎた版だけを使う。npm の project には `.npmrc` の
  * `min-release-age=3` を置いたが、npm はそれを**木を組む時**(lock の無い `npm install`・
  * 新しい依存を足す `npm install`・`npm update`) にしか使わない。`npm ci` と、lock の在る
- * `npm install` は lock に載った版を照らさない (npm 11.20.0 で試した)。Dependabot は `.npmrc` を
- * 読まず、cooldown は security の更新に効かない。lock に若い版が載る道を、CI で塞ぐ。
+ * `npm install` は lock に載った版を照らさない (npm 11.20.0 で試した)。Dependabot は `.npmrc` の
+ * 値と cooldown の長い方を守るが、security の更新では外す。手で書いた lock も照らされない。
+ * lock に若い版が載る道を、CI で塞ぐ。
  *
  * 考えは capture-scheduler の `check:lock-age` (CAPTURE-515。Windmill の bun.lock を見る) と同じ。
  *
