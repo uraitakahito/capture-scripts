@@ -34,6 +34,7 @@ capture-scripts  ──→  capture-ledger  ──→  Windmill の flow  ──
 | `tools/bundle.mjs` | 束ねる capture scripts の目印（`BUNDLES`）と束ね方（esbuild）。`tools/build.mjs`・`tools/check.mjs`・試験が同じ物を読む（下の「外のライブラリを束ねる」） |
 | `test/*.test.mjs` | 書き込みと見分けの判定の試験と、束ねた JS の形の試験 |
 | `examples/*.ts` | 書き方の見本。配らないので `catalog.json` には載せず、tsc だけが読む |
+| `.github/actions/npm-lock-age/` | capture scripts とは別の、ほかの repo の CI が引く action。npm の `package-lock.json` に公開から 72 時間に満たない版が無いかを見る（下の「npm の lock の 72 時間の検査」） |
 
 capture-ledger が読むのは `catalog.json` の `file` が指す TS のバイト列そのもので、それに `sha256` を打つ。
 JS への変換は Windmill の flow の中で ts-compile-service がクロールの段ごとに行い、BrowserHive は
@@ -428,6 +429,23 @@ pnpm run capture-scripts list
 `face-mustache` が顔を見つけてヒゲを重ねるかも、ここでは言えない（本物のブラウザと外の部品が要る）。
 
 ここの検査は「型が通らない TS」と「`catalog.json` との食い違い」と「見分けの形の違い」と「束の古さと形」を止めるためのもの。
+
+## npm の lock の 72 時間の検査 —— `.github/actions/npm-lock-age`
+
+Web Capture の npm の project（docs-site など）を持つ repo の CI が引く composite action（CAPTURE-519）。
+capture scripts とは関わらず、置き場を 1 か所にするためにここに置いた。
+`package-lock.json` に載る版を npm の registry の公開の時刻で判じ、今から 72 時間前より後に公開された版があれば落ちる。
+`.npmrc` の `min-release-age` は木を組む時にしか効かず、`npm ci` は lock の版を照らさないため（訳は `check.mjs` の頭）。
+
+```yaml
+- uses: uraitakahito/capture-scripts/.github/actions/npm-lock-age@<commit の SHA>
+  with:
+    lockfiles: docs-site/package-lock.json
+```
+
+- **呼ぶ側は commit の SHA で引く。** 下の「リリース」のタグの決まりは submodule で capture scripts を指す消費者の物で、この action は main の commit を指してよい。
+- 依存を入れずに走る（node の組み込みだけ）。registry に届かない時は落ちる（fail closed）。
+- 試験は `test/npm-lock-age.test.mjs`（`pnpm run test` に入る。registry には聞かない）。
 
 ## リリース
 
