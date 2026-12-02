@@ -444,7 +444,8 @@ capture scripts とは関わらず、置き場を 1 か所にするためにこ�
 ```
 
 - **呼ぶ側は commit の SHA で引く。** 下の「リリース」のタグの決まりは submodule で capture scripts を指す消費者の物で、この action は main の commit を指してよい。
-- 依存を入れずに走る（node の組み込みだけ）。registry に届かない時は落ちる（fail closed）。
+- 依存を入れずに走る（node の組み込みだけ）。node は用意しないので、runner の node（18 以上）で走る。registry に届かない時は落ちる（fail closed）。
+- 引く側の Dependabot（github-actions）が、この SHA を上げようとするかは、引く側の PR を出した後の最初の回で見る（CAPTURE-519 の結果）。
 - 試験は `test/npm-lock-age.test.mjs`（`pnpm run test` に入る。registry には聞かない）。
 
 ## リリース

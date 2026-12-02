@@ -8,6 +8,7 @@ import {
   main,
   parseLock,
   registryTimes,
+  tarballOf,
 } from "../.github/actions/npm-lock-age/check.mjs";
 
 const R = "https://registry.npmjs.org";
@@ -39,21 +40,23 @@ test("別名の項は name の本当の名前で読む", () => {
     "l",
     lock({
       "node_modules/alias": { name: "real", version: "1.0.0", resolved: `${R}/real/-/real-1.0.0.tgz` },
+      "node_modules/@s/alias": { name: "@t/real", version: "2.0.0-rc.1", resolved: `${R}/@t/real/-/real-2.0.0-rc.1.tgz` },
     }),
   );
-  assert.deepEqual(packages.map((p) => p.name), ["real"]);
+  assert.deepEqual(packages.map((p) => `${p.name}@${p.version}`), ["real@1.0.0", "@t/real@2.0.0-rc.1"]);
 });
 
 test("workspace の folder・symlink・束ねて来る物は見ない", () => {
   const { packages, problems } = parseLock(
     "l",
     lock({
+      "node_modules/x": { version: "1.0.0", resolved: `${R}/x/-/x-1.0.0.tgz` },
       "packages/w": { version: "0.0.0" },
       "node_modules/w": { resolved: "packages/w", link: true },
       "node_modules/p/node_modules/b": { version: "1.0.0", inBundle: true },
     }),
   );
-  assert.deepEqual(packages, []);
+  assert.deepEqual(packages.map((p) => p.name), ["x"]);
   assert.deepEqual(problems, []);
 });
 
@@ -68,13 +71,36 @@ test("npm の registry から来ていない項・resolved の無い項は落と
   );
   assert.deepEqual(packages, []);
   assert.equal(problems.length, 3);
-  assert.match(problems[0] ?? "", /registry から来ていない/);
+  assert.match(problems[0] ?? "", /registry の tarball を指していない/);
   assert.match(problems[2] ?? "", /version か resolved が無い/);
 });
 
-test("読めない lock は落とす（JSON でない・lockfileVersion 1）", () => {
+test("読めない lock は落とす（JSON でない・lockfileVersion 1・packages が配列・見る項が 0）", () => {
   assert.match(parseLock("l", "{").problems[0] ?? "", /JSON にならない/);
   assert.match(parseLock("l", lock({}, 1)).problems[0] ?? "", /lockfileVersion が 1/);
+  assert.match(parseLock("l", lock([])).problems[0] ?? "", /packages が無い/);
+  assert.match(parseLock("l", lock({ "": { name: "root" } })).problems[0] ?? "", /見る項 .* が 1 つも無い/);
+});
+
+test("version が古いまま resolved が別の版・別の名前を指す項は落とす", () => {
+  const { packages, problems } = parseLock(
+    "l",
+    lock({
+      "node_modules/good": { version: "1.0.0", resolved: `${R}/evil/-/evil-9.9.9.tgz` },
+      "node_modules/x": { version: "1.0.0", resolved: `${R}/x/-/x-1.2.0.tgz` },
+    }),
+  );
+  assert.deepEqual(packages, []);
+  assert.match(problems[0] ?? "", /good@1\.0\.0 と resolved の evil@9\.9\.9 が食い違う/);
+  assert.match(problems[1] ?? "", /x@1\.0\.0 と resolved の x@1\.2\.0 が食い違う/);
+});
+
+test("tarball の path から名前と版を取る。形が違えば取らない", () => {
+  assert.deepEqual(tarballOf(`${R}/left-pad/-/left-pad-1.3.0.tgz`), { name: "left-pad", version: "1.3.0" });
+  assert.deepEqual(tarballOf(`${R}/@s/x/-/x-2.0.0-beta.1.tgz`), { name: "@s/x", version: "2.0.0-beta.1" });
+  assert.equal(tarballOf(`${R}/x/-/y-1.0.0.tgz`), undefined);
+  assert.equal(tarballOf(`${R}/x/1.0.0`), undefined);
+  assert.equal(tarballOf("https://registry.example.com/x/-/x-1.0.0.tgz"), undefined);
 });
 
 const now = new Date("2026-12-02T12:00:00.000Z");
@@ -150,6 +176,17 @@ test("聞き直して答えが来れば time を返す。scope 付きの名前�
   };
   assert.deepEqual(await registryTimes(fetchImpl, 0)("@s/x"), { "1.0.0": "t" });
   assert.deepEqual(urls, [`${R}/@s%2Fx`, `${R}/@s%2Fx`]);
+});
+
+test("答えの読みが途中で切れたら聞き直す。time が null なら投げる", async () => {
+  let calls = 0;
+  const cut = async () => {
+    calls += 1;
+    return calls === 1 ? new Response("{\"time\":", { status: 200 }) : response(200, { time: { "1.0.0": "t" } });
+  };
+  assert.deepEqual(await registryTimes(cut, 0)("x"), { "1.0.0": "t" });
+  assert.equal(calls, 2);
+  await assert.rejects(registryTimes(async () => response(200, { time: null }), 0)("x"), /time が無い/);
 });
 
 test("404 は聞き直さずに投げる", async () => {

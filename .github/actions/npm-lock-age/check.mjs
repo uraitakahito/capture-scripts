@@ -23,14 +23,17 @@
  *
  * 見ない項: 根 (`""`)・workspace の folder (`node_modules/` の下に無い項) と、そこへの
  * symlink (`link: true`)・親の tarball に入って来る物 (`inBundle: true`。版は親が決める)。
+ * 聞く名前と版は、npm ci が取りに行く `resolved` の tarball の path から取り、項の名前・
+ * `version` と食い違えば落とす。
  *
  * ## 通さないもの (fail closed)
  *
  *   - registry に届かない・5xx か 429 が続く —— 公開の時刻が分からない版は通さない
  *   - registry がその版を知らない (`time` に無い)
- *   - 読めない lock —— JSON にならない・lockfileVersion が 2・3 でない・`version` か
- *     `resolved` が無い・`resolved` が npm の registry でない (git・file・ほかの registry)。
- *     読めない物を黙って飛ばすと、検査が在るだけになる
+ *   - 読めない lock —— JSON にならない・lockfileVersion が 2・3 でない・`packages` が object
+ *     でない・`version` か `resolved` が無い・`resolved` が npm の registry の tarball でない
+ *     (git・file・ほかの registry)・見る項が 1 つも無い。読めない物を黙って飛ばすと、
+ *     検査が在るだけになる
  *
  * ## 走らせ方
  *
@@ -79,8 +82,8 @@ export const parseLock = (file, text) => {
     };
   }
   const entries = lock.packages;
-  if (entries === null || typeof entries !== "object") {
-    return { packages: [], problems: [`${file}: packages が無い`] };
+  if (entries === null || typeof entries !== "object" || Array.isArray(entries)) {
+    return { packages: [], problems: [`${file}: packages が無い (object でない)`] };
   }
   /** @type {LockedPackage[]} */
   const packages = [];
@@ -97,13 +100,42 @@ export const parseLock = (file, text) => {
       problems.push(`${file}: "${key}" に version か resolved が無い`);
       continue;
     }
-    if (!resolved.startsWith(`${REGISTRY}/`)) {
-      problems.push(`${file}: "${key}" が npm の registry から来ていない: ${resolved}`);
+    // npm ci が取りに行くのは resolved の tarball。聞くのは、そこから取った名前と版にし、
+    // name・version と食い違えば落とす (version だけ古く、resolved が若い版を指す lock を通さない)。
+    const tarball = tarballOf(resolved);
+    if (tarball === undefined) {
+      problems.push(`${file}: "${key}" が npm の registry の tarball を指していない: ${resolved}`);
       continue;
     }
-    packages.push({ name, version, file });
+    if (tarball.name !== name || tarball.version !== version) {
+      problems.push(
+        `${file}: "${key}" の ${name}@${version} と resolved の ${tarball.name}@${tarball.version} が食い違う`,
+      );
+      continue;
+    }
+    packages.push({ name: tarball.name, version: tarball.version, file });
+  }
+  // 見る項が 1 つも無い lock は、壊れているか、渡す path を取り違えている。
+  if (packages.length === 0 && problems.length === 0) {
+    problems.push(`${file}: 見る項 (node_modules/ の下の registry の版) が 1 つも無い`);
   }
   return { packages, problems };
+};
+
+/**
+ * `https://registry.npmjs.org/<名前>/-/<名前の最後の部分>-<版>.tgz` から名前と版を取る。
+ * 形が違えば undefined。
+ * @param {string} resolved
+ * @returns {{ name: string, version: string } | undefined}
+ */
+export const tarballOf = (resolved) => {
+  if (!resolved.startsWith(`${REGISTRY}/`)) return undefined;
+  const m = /^((?:@[^/]+\/)?[^/@]+)\/-\/([^/]+)\.tgz$/.exec(resolved.slice(REGISTRY.length + 1));
+  if (m === null) return undefined;
+  const name = m[1];
+  const base = name.slice(name.lastIndexOf("/") + 1);
+  if (!m[2].startsWith(`${base}-`)) return undefined;
+  return { name, version: m[2].slice(base.length + 1) };
 };
 
 /**
@@ -204,11 +236,13 @@ export const registryTimes =
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       if (attempt > 1) await sleep(waitMs * (attempt - 1));
       let res;
+      let body;
       try {
         res = await fetchImpl(url, {
           headers: { accept: "application/json" },
           signal: AbortSignal.timeout(30_000),
         });
+        if (res.ok) body = await res.json(); // 大きな答えの読みが途中で切れるのも、一時の失敗として聞き直す
       } catch (error) {
         last = error.message;
         continue;
@@ -218,9 +252,11 @@ export const registryTimes =
         continue;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status} (${url})`);
-      const body = await res.json();
-      if (body?.time === undefined) throw new Error(`答えに time が無い (${url})`);
-      return body.time;
+      const time = body?.time;
+      if (time === null || typeof time !== "object" || Array.isArray(time)) {
+        throw new Error(`答えに time が無い (${url})`);
+      }
+      return time;
     }
     throw new Error(`3 度とも失敗: ${last} (${url})`);
   };
