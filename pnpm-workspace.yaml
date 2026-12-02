@@ -2,3 +2,15 @@
 # esbuild の postinstall は binary の確かめと最適化だけで、binary は @esbuild/<platform> から実行時に読むので要らない。
 allowBuilds:
   esbuild: false
+
+# 公開から 72 時間 (4320 分) を過ぎた版だけを入れる。pnpm 11 の既定は 1440 (24 時間)
+# で、既定のままだと若い版を minimumReleaseAgeExclude に自動で足して install を通して
+# しまう (loose)。値を書くと minimumReleaseAgeStrict が既定で true になり、72 時間に
+# 満たない版は install が止まる。止まり方は 2 つ:
+#   - 新しく解決する時 (pnpm add・lockfile の作り直し): ERR_PNPM_NO_MATURE_MATCHING_VERSION
+#   - lockfile に若い版がある時 (CI の --frozen-lockfile を含む): ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
+# lockfile にある版も install のたびに照らし直す (trustLockfile が既定の false のため)。
+#
+# 除外 (minimumReleaseAgeExclude) は置かない。どうしても若い版が要る時だけ、版を名指して
+# 除外に足し、なぜ・いつ外すかを書くこと (CAPTURE-517。capture-scheduler と同じ形)。
+minimumReleaseAge: 4320
