@@ -323,7 +323,7 @@ WARC に残る。置き換えない所（capture scripts のコード・変数�
 - **隠す値は 8 字以上**（UTF-16 の code unit で数える）。短い値は無関係の字に当たる（`pro` なら `probe` が `***be` になる）。
   短い値は長くするか、`keep` にする
 - **取り込む URL（起点など）に隠す値を書かない**
-- PNG・WebP・HTML・MHTML と web storage の値は一緒に頼めない（どれも値を置き換えられない）
+- WebP・HTML・MHTML と web storage の値は一緒に頼めない（どれも値を置き換えられない）
 
 値を WARC に残すなら、宣言に `"archive": "keep"` と書く。何が送られ何が返ったかを、読み手が WARC で見られる。値は通信の
 記録（WARC の request・response・metadata のレコードと、その URL）に値のまま残り、ページの文字と題・写し・ツリー・ログからは
