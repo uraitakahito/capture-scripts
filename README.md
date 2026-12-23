@@ -142,9 +142,9 @@ import { z } from "zod";
 
 ## サイト用の capture scripts —— `sites`
 
-決まったサイトの頁でだけ意味のある capture scripts には、`catalog.json` に対象サイト `sites`（ホスト名の列）を書く。
+決まったサイトのページでだけ意味のある capture scripts には、`catalog.json` に対象サイト `sites`（ホスト名の列）を書く。
 対象サイトを省いた capture scripts は、今までどおりどこでも走る。この repo の見本は `egov-law-search` で、
-[e-Gov 法令検索](https://laws.e-gov.go.jp/)の頁の中で法令名を引き（語は必須の変数 `query`）、件数と法令名を報告する。
+[e-Gov 法令検索](https://laws.e-gov.go.jp/)のページの中で法令名を引き（語は必須の変数 `query`）、件数と法令名を報告する。
 
 ```json
 {
@@ -177,7 +177,7 @@ import { z } from "zod";
 - **書けるのは小文字のホスト名だけ。** IDN は punycode で書く。ポート・scheme・`*` は書けない。
   照らすのは起点の `new URL(…).hostname` との完全一致で、`example.com` と `www.example.com` は別
   （両方要るなら両方書く）
-- **見分けの行も書く。** 決まりはクロールの単位で、リンクを辿って別のホストへ出た頁でも、capture scripts は走る。
+- **見分けの行も書く。** 決まりはクロールの単位で、リンクを辿って別のホストへ出たページでも、capture scripts は走る。
   IIFE の最初の文に `if (!onSite()) return;` と書く。ホスト名は書かない
 - **`pnpm run build` を流す。** `sites` を比較の式にして TS に書き込み、`generated/<id>.ts` を作る。`catalog.json` の
   `file` はこちらを指す。`pnpm run check` は作り直して比べるので、流し忘れも見分けの形の違いも止まる
@@ -200,11 +200,11 @@ import { z } from "zod";
 その場の TS や `capture-scripts add` で入れる capture scripts は、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
 `Array.prototype.includes` は相手のサイトの JS が差し替えられる。
 
-**撮れないサイトの capture scripts は足さない。** capture-ledger のクロールは robots.txt を守るので、robots が断る頁
+**撮れないサイトの capture scripts は足さない。** capture-ledger のクロールは robots.txt を守るので、robots が断るページ
 （たとえば Google の `/search`）では、capture scripts は 1 度も走らない。
 
 首相官邸（`www.kantei.go.jp`）も入れていない（2026-10-29 に確かめた）。`HeadlessChrome` と名乗る取得には、
-トップも検索の頁も CSS も 404 を返す（BrowserHive は headless の Chrome で、名乗りを替えない）。
+トップも検索のページも CSS も 404 を返す（BrowserHive は headless の Chrome で、名乗りを替えない）。
 サイト内検索の答えは Google のプログラム可能検索エンジン（`cse.google.com`）が返し、その robots.txt は
 全部を断り、利用規約の 1.4 は自動の手段で検索を作ることと、答えを残すことを禁じている。
 
@@ -301,9 +301,9 @@ capture-ledger は `catalog.json` しか読まないので、**この repo の c
 **人が前もって Windmill の secret 変数 `f/waggle_secrets/<名前>` に置く**
 （置き方は [capture-scheduler](https://github.com/uraitakahito/capture-scheduler) の docs「クロール」）。頼みには書かない。
 capture-ledger は在るかだけを確かめ（無ければ 400 で名前と path を言う）、Windmill の flow が走らせる直前に解いて BrowserHive に渡す。
-値を持つのは Windmill と、走っている頁だけ。
+値を持つのは Windmill と、走っているページだけ。
 
-頁の中では隠せない —— 受け皿は頁の JS から読める主ワールドに在る。隠すのは記録からだけで、値は capture-ledger にも取り込みのログにも残らない。
+ページの中では隠せない —— 受け皿はページの JS から読める主ワールドに在る。隠すのは記録からだけで、値は capture-ledger にも取り込みのログにも残らない。
 
 `pnpm run check` は、宣言した名前がソースに `__bh.secrets.<名前>` の形で出ること、逆にソースが
 読む名前が宣言に在ることを見る（コメントは除く。`["名前"]` の形は見ない）。書き忘れと綴り違いを、登録する前に止める。
@@ -374,7 +374,7 @@ capture-ledger の `sha256` も、WACZ の `behaviors/custom.jsonl` に残る JS
 `@mediapipe/tasks-vision`（Apache-2.0）の `FaceDetector`。report には絵と顔の数・描いた数・準備と全体の ms・
 顔ごとの位置・大きさ・傾き・確からしさを書く。
 
-- **`default: false`。** 顔を検出する絵が在る頁では、走るたびに WASM（約 11 MB）と読み込み役の JS とモデルを外
+- **`default: false`。** 顔を検出する絵が在るページでは、走るたびに WASM（約 11 MB）と読み込み役の JS とモデルを外
   （jsDelivr・storage.googleapis.com）から読む。名指したクロールでだけ走る。読んだ物は通信の記録として WARC に残る
 - **版は束ねた JS と WASM の URL で揃える。** WASM は JS と同じ版でなければ動かない。ソースは `declare const` の
   識別子で URL を書き、build が esbuild の `define` で入っている package の版に置き換える。package.json の版

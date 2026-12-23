@@ -40,7 +40,7 @@
       "phase": "behavior",
       "file": "generated/face-mustache.ts",
       "default": false,
-      "summary": "写真の顔を MediaPipe で見つけ、ヒゲの絵を重ねる（外のライブラリを束ねる見本。頁ごとに WASM 約 11 MB を外から読むので既定では走らない）"
+      "summary": "写真の顔を MediaPipe で見つけ、ヒゲの絵を重ねる（外のライブラリを束ねる見本。ページごとに WASM 約 11 MB を外から読むので既定では走らない）"
     }
   ]
 }

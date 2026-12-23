@@ -8,7 +8,7 @@
  *    `.ts` が全部列挙されている (サイト用と束ねる物は `generated/` の同じ名前で) / `id` が重複しない /
  *    `phase` が 2 値のどちらか。
  * 2. **対象サイト (`sites`) の形** —— 書くなら小文字のホスト名を 1 本以上・重複なし
- *    (capture-ledger の CHECK と同じ式)。サイト用の capture scripts も、選ばれればどの頁でも走るので、`scripts/` が
+ *    (capture-ledger の CHECK と同じ式)。サイト用の capture scripts も、選ばれればどのページでも走るので、`scripts/` が
  *    IIFE 1 つで、その最初の文が `if (!onSite()) return;` であることを構文木で見る。`generated/` は
  *    作り直して比べ、古い物と作る物の無い物を止める。`sites` の無い capture scripts が `onSite()` を読むのも止める。
  * 3. **束ねる capture scripts (`tools/bundle.mjs` の `BUNDLES`) の形** —— `file` は `generated/<name>` を指し、`generated/` は
@@ -270,7 +270,7 @@ for (const script of catalog.scripts) {
   }
 
   // シークレットの宣言と source の一致。宣言した名前を読んでいない = 書き忘れ、読んでいるのに宣言が無い = 綴り違いか
-  // 宣言の忘れ。どちらも登録された後では、頁の中で undefined を読むだけで誰も気づかない
+  // 宣言の忘れ。どちらも登録された後では、ページの中で undefined を読むだけで誰も気づかない
   const secretReads = readSecrets(source);
   for (const name of declaredSecrets) {
     if (!secretReads.has(name)) {
