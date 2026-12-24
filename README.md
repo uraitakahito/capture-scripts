@@ -197,7 +197,7 @@ import { z } from "zod";
 ```
 
 `onSite()` と `catalogSites()`（`sites` の値の配列）は書き込まれて消えるので、ページの中にも ts-compile-service にも無い。
-その場の TS や `capture-scripts add` で入れる capture scripts は、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
+クロールの頼みに書く「このクロール専用の script」や、`capture-scripts add` で入れる capture scripts は、`location.hostname` を自分で比べる。比較は `===` を `||` で繋ぐ。
 `Array.prototype.includes` は相手のサイトの JS が差し替えられる。
 
 **撮れないサイトの capture scripts は足さない。** capture-ledger のクロールは robots.txt を守るので、robots が断るページ
