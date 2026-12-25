@@ -228,9 +228,13 @@ import { z } from "zod";
 | `interact` | 操作する | 押す・開く・閉じる・検索する | `egov-law-search` |
 | `example` | 見本 | 書き方の見本 | `face-mustache` |
 
+対象サイトのある物（`egov-law-search` など）の分類は、今は画面の組に出ない。サイト用の物は、分類に依らず「この起点に勧める」か
+「ほかのサイト用」に出る。分類を書いておくのは構わない（後でサイト用の組にも使える）。
+
 分類を足すときは、`tools/check.mjs` の `CATEGORIES` とこの表に 1 行足す。画面の名は capture-workbench の辞書
 （`public/i18n/ja.json`・`en.json` の `start.category.<id>`）に足す（足すまでは id のまま出る）。capture-ledger は
-id の形だけを見るので、変えなくてよい。capture-ledger は取り込みのたびに、id の全部の版へ分類を書く（書いていない項目は分類なしに戻る）。
+id の形だけを見るので、変えなくてよい。`/7` を読む capture-ledger は取り込みのたびに、id の全部の版へ分類を書く
+（書いていない項目は分類なしに戻る）。
 
 ## 既定に入らない capture scripts —— `default`
 
