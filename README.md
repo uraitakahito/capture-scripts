@@ -25,10 +25,10 @@ capture-scripts  ──→  capture-ledger  ──→  Windmill の flow  ──
 | `generated/*.ts` | サイト用の capture scripts に `sites` を書き込んだ TS と、束ねる capture scripts を import する package ごと 1 本にした JS（先頭に `// @ts-nocheck`）。`pnpm run build` が作り、commit する。登録されるのはこちら |
 | `types/host.d.ts` | 受け皿 `__bh` の型。[ts-compile-service](https://github.com/uraitakahito/ts-compile-service) にも写される（下の「2 つの門番」） |
 | `types/authoring.d.ts` | `onSite()` と `catalogSites()` の宣言。書く所（`scripts/`）でだけ見える。ts-compile-service へは写さない |
-| `catalog.json` | ソースが自分では言えないこと —— `id` と `phase`、capture-ledger が読む `file`、一言の `summary`、サイト用なら `sites`、既定に入れないなら `default`、シークレットを読むなら `params`（変数の `params` はソースの宣言の写し） |
+| `catalog.json` | ソースが自分では言えないこと —— `id` と `phase`、capture-ledger が読む `file`、一言の `summary`、画面で畳む組の `category`、サイト用なら `sites`、既定に入れないなら `default`、シークレットを読むなら `params`（変数の `params` はソースの宣言の写し） |
 | `tsconfig.json` | strict と `erasableSyntaxOnly`。enum のような「剥がして消えない構文」を書かせない。束ねる package の型は `moduleResolution: "bundler"` で引く |
 | `tsconfig.generated.json` | `generated/` を `types/authoring.d.ts` なしで見る。書き込み損ねた `onSite()` はここで `TS2304` になる。束ねた JS は `// @ts-nocheck` なので構文だけを見る |
-| `tools/check.mjs` | `pnpm run check` の最後。`catalog.json` と一致するか・対象サイト（`sites`）と `default` の形・見分けの形と `generated/` の古さ・束ねる capture scripts の import と束の古さ・`params` の形と source との一致・`import` の形・sha256 はいくつか（前は tsc と試験） |
+| `tools/check.mjs` | `pnpm run check` の最後。`catalog.json` と一致するか・分類（`category`）と対象サイト（`sites`）と `default` の形・見分けの形と `generated/` の古さ・束ねる capture scripts の import と束の古さ・`params` の形と source との一致・`import` の形・sha256 はいくつか（前は tsc と試験） |
 | `tools/read-params.ts` | `defineParams` の宣言を走らせずに読む係。[ts-compile-service](https://github.com/uraitakahito/ts-compile-service) にも 1 バイトも変えずに写される |
 | `tools/build.mjs`・`tools/write-sites.ts` | `pnpm run build`。`sites` を TS に書き込み、束ねる capture scripts を束ねて、`generated/` を作る |
 | `tools/bundle.mjs` | 束ねる capture scripts の目印（`BUNDLES`）と束ね方（esbuild）。`tools/build.mjs`・`tools/check.mjs`・試験が同じ物を読む（下の「外のライブラリを束ねる」） |
@@ -167,8 +167,8 @@ import { z } from "zod";
 
 （`params` は後の「クロールごとの値」の節。）
 
-いまの `catalog.json` の形は `profile` が `capture-scripts/6` で、`/5` までの capture-ledger は断る
-（対象サイトや `default` や `params` や `archive` を黙って捨てることはない）。
+いまの `catalog.json` の形は `profile` が `capture-scripts/7` で、`/6` までしか読めない capture-ledger は断る
+（分類や対象サイトや `default` や `params` や `archive` を黙って捨てることはない）。
 
 **対象サイトを使うのは capture-ledger。** 対象サイトのある capture scripts を、クロールの起点のどれかがそのサイトに
 あるときだけ入れる —— `scripts` を省いたクロールでは起点に合う物を自分で選び、起点に合わない
@@ -215,6 +215,26 @@ import { z } from "zod";
 
 `autofetch` を最後に置くのは、読んだ時点でページに書かれている候補しか取りに行かないから。`autoscroll` の
 遅延読み込みとサイト用の capture scripts の操作で候補が増えた後に走らせる。
+
+## 分類 —— `category`
+
+`catalog.json` の項目に `"category"` を書くと、[capture-workbench](https://github.com/uraitakahito/capture-workbench) の
+新しいクロールの画面が「ほかから選ぶ」の「どこでも走る」物（対象サイトの無い物）を、分類ごとに畳んで出す。1 本に 1 つで、
+省けば「分類なし」に出る。書けるのは次の id だけ（`tools/check.mjs` の `CATEGORIES`。違えば `pnpm run check` が止める）。
+
+| id | 画面の名 | 入れる物 | いまの物 |
+|---|---|---|---|
+| `load` | 読み込ませる | 遅延読み込みを起こす・走る時点の URL を取りに行く | `autoscroll`・`autofetch` |
+| `interact` | 操作する | 押す・開く・閉じる・検索する | `egov-law-search` |
+| `example` | 見本 | 書き方の見本 | `face-mustache` |
+
+対象サイトのある物（`egov-law-search` など）の分類は、今は画面の組に出ない。サイト用の物は、分類に依らず「この起点に勧める」か
+「ほかのサイト用」に出る。分類を書いておくのは構わない（後でサイト用の組にも使える）。
+
+分類を足すときは、`tools/check.mjs` の `CATEGORIES` とこの表に 1 行足す。画面の名は capture-workbench の辞書
+（`public/i18n/ja.json`・`en.json` の `start.category.<id>`）に足す（足すまでは id のまま出る）。capture-ledger は
+id の形だけを見るので、変えなくてよい。`/7` を読む capture-ledger は取り込みのたびに、id の全部の版へ分類を書く
+（書いていない項目は分類なしに戻る）。
 
 ## 既定に入らない capture scripts —— `default`
 

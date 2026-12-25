@@ -53,6 +53,17 @@ import { hasSiteGuard, readsSites, writeSites } from "./write-sites.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PHASES = new Set(["preload", "behavior"]);
+
+/**
+ * 分類（`category`）に書ける id と、その意味。capture-workbench の新しいクロールの画面が「ほかから選ぶ」を、この分類ごとに畳む
+ * （名は workbench の辞書が持つ。辞書に無い id は id のまま出る）。足すときは、ここと README の「分類」の表に 1 行足す。
+ * capture-ledger は形（英小文字で始まる英小文字・数字・-）だけを見るので、足しても変えない。
+ */
+const CATEGORIES = new Map([
+  ["load", "読み込ませる —— 遅延読み込みを起こす・走る時点の URL を取りに行く"],
+  ["interact", "操作する —— 押す・開く・閉じる・検索する"],
+  ["example", "見本 —— 書き方の見本"],
+]);
 /** 対象サイトの形。小文字の ASCII のホスト名 (IDN は punycode)。capture-ledger の CHECK (migration 021) と同じ式 */
 const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
 /** 値の名前の形。capture-ledger の schema と BrowserHive の契約 (ValueName) と同じ式。長さは 64 字まで */
@@ -149,11 +160,11 @@ for (const [name, spec] of Object.entries(BUNDLES)) {
  * @typedef {{ name: string, kind: "variable" | "secret", required?: boolean, summary: string, schema?: object, archive?: "keep" }} Param
  *   クロールごとの値の宣言。既定値は書けない (ソースの中にだけ置く)。schema は kind: variable の写しだけ。
  *   archive は kind: secret だけで、"keep" なら値を WARC に残す (省けば隠す)
- * @type {{ profile: string, scripts: { id: string, phase: string, file: string, summary: string, sites?: string[], default?: boolean, params?: Param[] }[] }}
+ * @type {{ profile: string, scripts: { id: string, phase: string, file: string, summary: string, category?: string, sites?: string[], default?: boolean, params?: Param[] }[] }}
  */
 const catalog = JSON.parse(readFileSync(join(root, "catalog.json"), "utf8"));
 
-if (catalog.profile !== "capture-scripts/6") {
+if (catalog.profile !== "capture-scripts/7") {
   fail(`catalog.json の profile が知らない綴り: ${String(catalog.profile)}`);
 }
 
@@ -192,6 +203,10 @@ for (const script of catalog.scripts) {
   }
   if (typeof script.file !== "string" || !script.file.endsWith(".ts")) {
     fail(`${where}: file は .ts を指すこと (いまは ${String(script.file)})`);
+  }
+  // 分類。省ければ「分類なし」。書くなら、上の CATEGORIES の id を 1 つ
+  if (script.category !== undefined && !CATEGORIES.has(script.category)) {
+    fail(`${where}: category は ${[...CATEGORIES.keys()].join("・")} のどれか（省けば分類なし。いまは ${JSON.stringify(script.category)}）`);
   }
   // 既定に入るか（capture-ledger の enabled に写る）。省けば入る。真偽値のほかは書けない
   if (script.default !== undefined && typeof script.default !== "boolean") {
