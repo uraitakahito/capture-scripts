@@ -1,16 +1,18 @@
 {
-  "profile": "capture-scripts/6",
+  "profile": "capture-scripts/7",
   "scripts": [
     {
       "id": "autoscroll",
       "phase": "behavior",
       "file": "scripts/autoscroll.ts",
+      "category": "load",
       "summary": "全高までスクロールして遅延読み込みを発火させる"
     },
     {
       "id": "egov-law-search",
       "phase": "behavior",
       "file": "generated/egov-law-search.ts",
+      "category": "interact",
       "sites": [
         "laws.e-gov.go.jp"
       ],
@@ -32,6 +34,7 @@
       "id": "autofetch",
       "phase": "behavior",
       "file": "scripts/autofetch.ts",
+      "category": "load",
       "default": false,
       "summary": "走る時点の srcset の候補・data-* を fetch() で取りに行く（CSP が拒む URL は取れない。既定では走らない）"
     },
@@ -39,6 +42,7 @@
       "id": "face-mustache",
       "phase": "behavior",
       "file": "generated/face-mustache.ts",
+      "category": "example",
       "default": false,
       "summary": "写真の顔を MediaPipe で見つけ、ヒゲの絵を重ねる（外のライブラリを束ねる見本。ページごとに WASM 約 11 MB を外から読むので既定では走らない）"
     }
