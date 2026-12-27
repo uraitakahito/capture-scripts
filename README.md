@@ -470,5 +470,5 @@ capture scripts とは関わらず、置き場を 1 か所にするためにこ�
 
 ## リリース
 
-`main` に PR を squash でマージし、
-出す commit に注釈タグを打つ。消費者は**タグの付いたコミットしか指せない**（submodule の規約）。
+`main` に PR をマージし（squash でも merge commit でもよい。repo はどちらも許し、どちらも使っている）、
+出す commit（squash ならその commit、merge commit ならその merge commit）に注釈タグを打つ。消費者は**タグの付いたコミットしか指せない**（submodule の規約）。
