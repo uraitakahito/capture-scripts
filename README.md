@@ -432,10 +432,10 @@ pnpm run capture-scripts list
 ## 足す
 
 1. `scripts/<id>.ts` を書く（上の作法 3 つ）
-2. `catalog.json` に `id` / `phase` / `file` / `summary` を足す（サイト用なら `sites` も足し、`file` は `generated/<id>.ts`。既定に入れないなら `"default": false`、クロールごとの値を読むなら `params` も。変数はソースの宣言の写し）。
+2. `catalog.json` に `id` / `phase` / `file` / `summary` を足す（`id` は英小文字で始まる英小文字・数字・`-` の 64 字まで。ts-compile-service の `ScriptId` と同じで、`inline-`・`hidden-` で始まる id は capture-ledger が取ってある。サイト用なら `sites` も足し、`file` は `generated/<id>.ts`。既定に入れないなら `"default": false`、クロールごとの値を読むなら `params` も。変数はソースの宣言の写し）。
    外のライブラリを使うなら `tools/bundle.mjs` の `BUNDLES` にも足し、`file` は `generated/<id>.ts`（上の「外のライブラリを束ねる」）
 3. サイト用か束ねる物なら `pnpm run build`
-4. `pnpm run check`（tsc → 試験 → `catalog.json` との一致と対象サイト・`params` の形 → sha256 の印字）
+4. `pnpm run check`（tsc → 試験 → `catalog.json` との一致と id・対象サイト・`params` の形 → sha256 の印字）
 5. 登録し直す
 
 ## この検査が言えないこと

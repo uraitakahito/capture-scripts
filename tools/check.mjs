@@ -5,8 +5,8 @@
  * ## 何を見るか
  *
  * 1. **catalog.json と実体が一致するか** —— 列挙された `file` が在る / `scripts/` の
- *    `.ts` が全部列挙されている (サイト用と束ねる物は `generated/` の同じ名前で) / `id` が重複しない /
- *    `phase` が 2 値のどちらか。
+ *    `.ts` が全部列挙されている (サイト用と束ねる物は `generated/` の同じ名前で) / `id` が重複しない・形が合う
+ *    (`SCRIPT_ID`) / `phase` が 2 値のどちらか。
  * 2. **対象サイト (`sites`) の形** —— 書くなら小文字のホスト名を 1 本以上・重複なし
  *    (capture-ledger の CHECK と同じ式)。サイト用の capture scripts も、選ばれればどのページでも走るので、`scripts/` が
  *    IIFE 1 つで、その最初の文が `if (!onSite()) return;` であることを構文木で見る。`generated/` は
@@ -53,6 +53,14 @@ import { hasSiteGuard, readsSites, writeSites } from "./write-sites.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PHASES = new Set(["preload", "behavior"]);
+/**
+ * capture script の id の形。ts-compile-service の `ScriptId` (`^[a-z][a-z0-9-]*$`・64 字まで) と同じで、capture-ledger の
+ * 登録 (`catalogIdRefusal` と migration 057) も同じ形を断る (CAPTURE-611)。クロールの変換の段が id ごと送るので、ほかの形の
+ * id は登録できても走らない。`inline-`・`hidden-` で始まる id は capture-ledger が取ってある。
+ */
+const SCRIPT_ID = /^[a-z][a-z0-9-]*$/;
+const SCRIPT_ID_MAX = 64;
+const RESERVED_ID_PREFIXES = ["inline-", "hidden-"];
 
 /**
  * 分類（`category`）に書ける id と、その意味。capture-workbench の新しいクロールの画面が「ほかから選ぶ」を、この分類ごとに畳む
@@ -186,8 +194,10 @@ const rows = [];
 for (const script of catalog.scripts) {
   const where = `catalog.json の ${script.id ?? "(id 無し)"}`;
 
-  if (typeof script.id !== "string" || script.id.trim() !== script.id || script.id === "") {
-    fail(`${where}: id は前後に空白の無い文字列であること`);
+  if (typeof script.id !== "string" || !SCRIPT_ID.test(script.id) || script.id.length > SCRIPT_ID_MAX) {
+    fail(`${where}: id は英小文字で始まる英小文字・数字・- の ${String(SCRIPT_ID_MAX)} 字まで (ts-compile-service の ScriptId と同じ)`);
+  } else if (RESERVED_ID_PREFIXES.some((prefix) => script.id.startsWith(prefix))) {
+    fail(`${where}: ${RESERVED_ID_PREFIXES.join("・")} で始まる id は capture-ledger が取ってある`);
   }
   if (seen.has(script.id)) fail(`${where}: id が重複している`);
   seen.add(script.id);
