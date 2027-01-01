@@ -14,7 +14,7 @@ BrowserHive が取り込むページの中で走らせる capture scripts。Type
 
 ```
 capture-scripts  ──→  capture-ledger  ──→  Windmill の flow  ──→  ts-compile-service  ──→  BrowserHive  ──→  ページ
- (TS と phase)        (TS の版を固定)      (運ぶだけ)          (型検査して JS に)      (JS を評価する)
+ (TS と phase)        (TS のバージョンを固定)  (運ぶだけ)      (型検査して JS に)      (JS を評価する)
 ```
 
 ## 中身
@@ -34,7 +34,7 @@ capture-scripts  ──→  capture-ledger  ──→  Windmill の flow  ──
 | `tools/bundle.mjs` | 束ねる capture scripts の目印（`BUNDLES`）と束ね方（esbuild）。`tools/build.mjs`・`tools/check.mjs`・試験が同じ物を読む（下の「外のライブラリを束ねる」） |
 | `test/*.test.mjs` | 書き込みと見分けの判定の試験と、束ねた JS の形の試験 |
 | `examples/*.ts` | 書き方の見本。配らないので `catalog.json` には載せず、tsc だけが読む |
-| `.github/actions/npm-lock-age/` | capture scripts とは別の、ほかの repo の CI が引く action。npm の `package-lock.json` に公開から 72 時間に満たない版が無いかを見る（下の「npm の lock の 72 時間の検査」） |
+| `.github/actions/npm-lock-age/` | capture scripts とは別の、ほかの repo の CI が引く action。npm の `package-lock.json` に公開から 72 時間に満たないバージョンが無いかを見る（下の「npm の lock の 72 時間の検査」） |
 
 capture-ledger が読むのは `catalog.json` の `file` が指す TS のバイト列そのもので、それに `sha256` を打つ。
 JS への変換は Windmill の flow の中で ts-compile-service がクロールの段ごとに行い、BrowserHive は
@@ -60,12 +60,12 @@ BrowserHive は capture scripts を走らせる前に、**受け皿 `__bh`** を
 Capture scripts のために入れるコードはこれだけで、アーカイブの `behaviors/runtime.js` に
 そのまま残る（BrowserHive が自分の計測のために入れるコードは別。要求が `recordRandom: true` を頼んだ取り込みには、
 ページの JS が受け取る乱数を記録するスクリプトも入り、`random/recorder.js` に残る。この repo の capture scripts からは使えない）。
-受け皿のコードは値を含まない定数で（BrowserHive の版が同じなら同じバイト列）、
-予算・版の設定・クロールごとの値は、注入の直後に引数で渡される。
+受け皿のコードは値を含まない定数で（BrowserHive のバージョンが同じなら同じバイト列）、
+予算・バージョンの設定・クロールごとの値は、注入の直後に引数で渡される。
 
 ```js
 globalThis.__bh = {
-  // 版の設定（登録するときの --options）を id で引く。中身は検査されていない
+  // バージョンの設定（登録するときの --options）を id で引く。中身は検査されていない
   opts: { autoscroll: { maxSteps: 80 } },
 
   // クロールごとの変数。Capture scripts は直に読まず、defineParams で読む（下の「クロールごとの値」）
@@ -103,7 +103,7 @@ import { z } from "zod";
 
 (async () => {
   const { query } = defineParams(z.object({ query: z.string().min(1).describe("検索語") }));   // ① 必須の値は宣言する（下の節）
-  const opts = globalThis.__bh.opts["あなたの id"] ?? {};   // 版の設定の既定はソースの中に
+  const opts = globalThis.__bh.opts["あなたの id"] ?? {};   // バージョンの設定の既定はソースの中に
   const maxSteps = Number(opts.maxSteps ?? 40);
 
   while (/* … */) {
@@ -233,7 +233,7 @@ import { z } from "zod";
 
 分類を足すときは、`tools/check.mjs` の `CATEGORIES` とこの表に 1 行足す。画面の名は capture-workbench の辞書
 （`public/i18n/ja.json`・`en.json` の `start.category.<id>`）に足す（足すまでは id のまま出る）。capture-ledger は
-id の形だけを見るので、変えなくてよい。`/7` を読む capture-ledger は取り込みのたびに、id の全部の版へ分類を書く
+id の形だけを見るので、変えなくてよい。`/7` を読む capture-ledger は取り込みのたびに、id の全てのバージョンへ分類を書く
 （書いていない項目は分類なしに戻る）。
 
 ## 既定に入らない capture scripts —— `default`
@@ -262,7 +262,7 @@ BrowserHive の本文の取り方を直した後で考え直す。
 
 ## クロールごとの値 —— 変数とシークレット
 
-版の設定（`--options`）は登録するときに決まり、同じ版のクロールは全部同じ値を読む。
+バージョンの設定（`--options`）は登録するときに決まり、同じバージョンのクロールは全部同じ値を読む。
 **クロールごとに変えたい値**（検索語、サイトの鍵）は、変数かシークレットで読む。名前は英小文字で始め、
 英小文字・数字・`_` で 64 字まで（`^[a-z][a-z0-9_]*$`）。名前の空間は capture-ledger の中で 1 つ —— 2 本の capture script が同じ名前を
 宣言すれば、同じ値を読む（形が違う宣言を並べれば capture-ledger が 400 で断る）。
@@ -396,14 +396,14 @@ capture-ledger の `sha256` も、WACZ の `behaviors/custom.jsonl` に残る JS
 
 - **`default: false`。** 顔を検出する絵が在るページでは、走るたびに WASM（約 11 MB）と読み込み役の JS とモデルを外
   （jsDelivr・storage.googleapis.com）から読む。名指したクロールでだけ走る。読んだ物は通信の記録として WARC に残る
-- **版は束ねた JS と WASM の URL で揃える。** WASM は JS と同じ版でなければ動かない。ソースは `declare const` の
-  識別子で URL を書き、build が esbuild の `define` で入っている package の版に置き換える。package.json の版
-  （範囲でなく 1 つの版）と `node_modules` の版が違えば、build と check が止まる
+- **バージョンは束ねた JS と WASM の URL で揃える。** WASM は JS と同じバージョンでなければ動かない。ソースは `declare const` の
+  識別子で URL を書き、build が esbuild の `define` で入っている package のバージョンに置き換える。package.json のバージョン
+  （範囲でなく 1 つのバージョン）と `node_modules` のバージョンが違えば、build と check が止まる
 - **1.x の `@mediapipe/tasks-vision` は使わない。** 使い方の統計を外（`odml.pa.googleapis.com`）へ送る
-- **読み込み元を替える設定は持たない。** 版の設定（`--options`）は WACZ に残らないので、替えると何を読んだかが記録から言えなくなる
+- **読み込み元を替える設定は持たない。** バージョンの設定（`--options`）は WACZ に残らないので、替えると何を読んだかが記録から言えなくなる
 
 束ねる capture scripts を足すには、`tools/bundle.mjs` の `BUNDLES` に `scripts/` の中の名前と、import してよい package
-（`packages`）と、版を入れる識別子（`versions`）を書き、package を devDependencies に版ちょうどで足す。
+（`packages`）と、バージョンを入れる識別子（`versions`）を書き、package を devDependencies に、範囲でなく 1 つのバージョンで足す。
 `catalog.json` の `file` は `generated/<id>.ts`。`pnpm run check` と試験が見ること:
 
 - `generated/<id>.ts` が作り直した物とバイト列まで同じ（流し忘れを止める）
@@ -411,7 +411,7 @@ capture-ledger の `sha256` も、WACZ の `behaviors/custom.jsonl` に残る JS
 - 束の先頭が `// @ts-nocheck`、`vm.Script` で classic script として読める（ts-compile-service の `BH0006` と同じ見方）
 - 束を TS として読んで、型引数・`as`・非 null の表明のような TS だけの節が 0（tsc が minify した `a<b>(c)` を型引数つきの
   呼び出しと読むと、意味が変わる）
-- 束の中の外の部品の URL の版が、入っている package の版と同じ
+- 束の中の外の部品の URL のバージョンが、入っている package のバージョンと同じ
 
 束ねる JS には `// @ts-nocheck` を付ける。ライブラリの JS は型の注記を持たないので、tsc に意味を検査させると通らない。
 型は束ねる前の `scripts/` を tsc が見る。説明のコメントも束には残らない（license の注記は残す）ので、`scripts/` で読む。
@@ -426,7 +426,7 @@ pnpm run capture-scripts import .upstream/capture-scripts
 pnpm run capture-scripts list
 ```
 
-同じバイト列を入れ直しても**版は増えない**。capture-ledger が持つのはソースのバイト列で、
+同じバイト列を入れ直しても**バージョンは増えない**。capture-ledger が持つのはソースのバイト列で、
 どのファイルから読んだかではないため。
 
 ## 足す
@@ -454,8 +454,8 @@ pnpm run capture-scripts list
 
 Web Capture の npm の project（docs-site など）を持つ repo の CI が引く composite action（CAPTURE-519）。
 capture scripts とは関わらず、置き場を 1 か所にするためにここに置いた。
-`package-lock.json` に載る版を npm の registry の公開の時刻で判じ、今から 72 時間前より後に公開された版があれば落ちる。
-`.npmrc` の `min-release-age` は木を組む時にしか効かず、`npm ci` は lock の版を照らさないため（訳は `check.mjs` の頭）。
+`package-lock.json` に載るバージョンを npm の registry の公開の時刻で判じ、今から 72 時間前より後に公開されたバージョンがあれば落ちる。
+`.npmrc` の `min-release-age` は木を組む時にしか効かず、`npm ci` は lock のバージョンを照らさないため（訳は `check.mjs` の頭）。
 
 ```yaml
 - uses: uraitakahito/capture-scripts/.github/actions/npm-lock-age@<commit の SHA>

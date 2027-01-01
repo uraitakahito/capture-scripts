@@ -17,7 +17,7 @@
 declare function defineParams<T extends import("zod").ZodType>(schema: T): Readonly<import("zod").infer<T>>;
 
 declare var __bh: {
-  /** 版の設定（登録するときの `--options`）を id で引く。中身は検査されていない。無ければ undefined */
+  /** バージョンの設定（登録するときの `--options`）を id で引く。中身は検査されていない。無ければ undefined */
   opts: Record<string, Record<string, unknown> | undefined>;
   /**
    * クロールごとのシークレット。`params`（kind: secret）で宣言した名前を引く。値は文字列だけで、

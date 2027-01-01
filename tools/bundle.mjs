@@ -17,8 +17,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /**
  * 束ねる capture scripts。鍵は `scripts/` の中の名前。
  * - `packages`: ソースが import してよい package。ここに無い物を import すると `tools/check.mjs` が止める
- * - `versions`: esbuild の define で版の文字列に置き換える識別子 → 版を読む package。ソースは `declare const` で宣言する。
- *   外から読みに行く部品 (WASM など) の URL の版を、束ねた JS の版と揃えるため
+ * - `versions`: esbuild の define でバージョンの文字列に置き換える識別子 → バージョンを読む package。ソースは `declare const` で宣言する。
+ *   外から読みに行く部品 (WASM など) の URL のバージョンを、束ねた JS のバージョンと揃えるため
  *
  * @type {Readonly<Record<string, { packages: readonly string[], versions: Readonly<Record<string, string>> }>>}
  */
@@ -30,8 +30,8 @@ export const BUNDLES = {
 };
 
 /**
- * 入っている package の版と license。package.json の devDependencies の版 (範囲でなく 1 つの版) と食い違えば投げる ——
- * lockfile と node_modules が古いまま束ねると、URL に書く版と束ねた JS の版がずれる。
+ * 入っている package のバージョンと license。package.json の devDependencies のバージョン (範囲でなく 1 つのバージョン) と食い違えば投げる ——
+ * lockfile と node_modules が古いまま束ねると、URL に書くバージョンと束ねた JS のバージョンがずれる。
  * `@mediapipe/tasks-vision` の exports は `./package.json` を出さないので、node_modules の file を直に読む。
  */
 export const installed = (name) => {

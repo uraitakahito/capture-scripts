@@ -14,7 +14,7 @@ import {
 const R = "https://registry.npmjs.org";
 const lock = (packages, lockfileVersion = 3) => JSON.stringify({ lockfileVersion, packages });
 
-test("node_modules の下の項を、名前と版で読む（入れ子・scope 付きも）", () => {
+test("node_modules の下の項を、名前とバージョンで読む（入れ子・scope 付きも）", () => {
   const { packages, problems } = parseLock(
     "a/package-lock.json",
     lock({
@@ -82,7 +82,7 @@ test("読めない lock は落とす（JSON でない・lockfileVersion 1・pack
   assert.match(parseLock("l", lock({ "": { name: "root" } })).problems[0] ?? "", /見る項 .* が 1 つも無い/);
 });
 
-test("version が古いまま resolved が別の版・別の名前を指す項は落とす", () => {
+test("version が古いまま resolved が別のバージョン・別の名前を指す項は落とす", () => {
   const { packages, problems } = parseLock(
     "l",
     lock({
@@ -95,7 +95,7 @@ test("version が古いまま resolved が別の版・別の名前を指す項�
   assert.match(problems[1] ?? "", /x@1\.0\.0 と resolved の x@1\.2\.0 が食い違う/);
 });
 
-test("tarball の path から名前と版を取る。形が違えば取らない", () => {
+test("tarball の path から名前とバージョンを取る。形が違えば取らない", () => {
   assert.deepEqual(tarballOf(`${R}/left-pad/-/left-pad-1.3.0.tgz`), { name: "left-pad", version: "1.3.0" });
   assert.deepEqual(tarballOf(`${R}/@s/x/-/x-2.0.0-beta.1.tgz`), { name: "@s/x", version: "2.0.0-beta.1" });
   assert.equal(tarballOf(`${R}/x/-/y-1.0.0.tgz`), undefined);
@@ -106,7 +106,7 @@ test("tarball の path から名前と版を取る。形が違えば取らない
 const now = new Date("2026-12-02T12:00:00.000Z");
 const hoursAgo = (h) => new Date(now.getTime() - h * 3_600_000).toISOString();
 
-test("72 時間を過ぎた版は通し、満たない版は落とす。ちょうど 72 時間は通す", async () => {
+test("72 時間を過ぎたバージョンは通し、満たないバージョンは落とす。ちょうど 72 時間は通す", async () => {
   const times = { "1.0.0": hoursAgo(200), "1.1.0": hoursAgo(MIN_AGE_HOURS), "1.2.0": hoursAgo(5) };
   const { ok, problems } = await judge({
     packages: ["1.0.0", "1.1.0", "1.2.0"].map((version) => ({ name: "x", version, file: "l" })),
@@ -118,7 +118,7 @@ test("72 時間を過ぎた版は通し、満たない版は落とす。ちょ�
   assert.match(problems[0] ?? "", /^x@1\.2\.0: .*まだ 5 時間/);
 });
 
-test("registry の知らない版と、聞けなかった名前は落とす", async () => {
+test("registry の知らないバージョンと、聞けなかった名前は落とす", async () => {
   const { problems } = await judge({
     packages: [
       { name: "x", version: "9.9.9", file: "l" },
@@ -131,11 +131,11 @@ test("registry の知らない版と、聞けなかった名前は落とす", as
     },
   });
   assert.equal(problems.length, 2);
-  assert.match(problems[0] ?? "", /time にこの版が無い/);
+  assert.match(problems[0] ?? "", /time にこのバージョンが無い/);
   assert.match(problems[1] ?? "", /聞けなかった \(boom\)/);
 });
 
-test("名前ごとに 1 度だけ聞く（lock 2 本・版 2 つでも）", async () => {
+test("名前ごとに 1 度だけ聞く（lock 2 本・バージョン 2 つでも）", async () => {
   const asked = [];
   const { ok } = await judge({
     packages: [

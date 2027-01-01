@@ -92,11 +92,11 @@ for (const name of Object.keys(BUNDLES)) {
     assert.deepEqual(tsOnlyNodes(committed), { found: [], syntaxErrors: 0 });
   });
 
-  test(`${name}: 外の部品の URL の版が、束ねた package の版と同じ`, () => {
+  test(`${name}: 外の部品の URL のバージョンが、束ねた package のバージョンと同じ`, () => {
     for (const pkg of Object.values(BUNDLES[name].versions)) {
       const escaped = pkg.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
       const versions = [...committed.matchAll(new RegExp(`${escaped}@([^/"'\`]+)/`, "g"))].map((m) => m[1]);
-      assert.ok(versions.length > 0, `${pkg}@<版>/ の URL が無い`);
+      assert.ok(versions.length > 0, `${pkg}@<バージョン>/ の URL が無い`);
       assert.deepEqual(new Set(versions), new Set([installed(pkg).version]));
     }
   });

@@ -14,16 +14,16 @@ import { FaceDetector } from "@mediapipe/tasks-vision";
  * 別 origin の子フレームは触れないので飛ばし、CORS の無い別 origin の絵は画素を読めないので `unreadable` に数える。
  *
  * **外へ読みに行く物**（顔を検出する絵が 1 枚以上在るときだけ。無ければ何も読まずに報告する）:
- * - jsDelivr の `@mediapipe/tasks-vision@<束ねた版>/wasm` の `vision_wasm_internal.js`（約 320 KB）と
- *   `vision_wasm_internal.wasm`（約 11 MB）。WASM は束ねた JS と同じ版でなければ動かないので、版は build が
- *   package の版から書き込む
+ * - jsDelivr の `@mediapipe/tasks-vision@<束ねたバージョン>/wasm` の `vision_wasm_internal.js`（約 320 KB）と
+ *   `vision_wasm_internal.wasm`（約 11 MB）。WASM は束ねた JS と同じバージョンでなければ動かないので、バージョンは build が
+ *   package のバージョンから書き込む
  * - storage.googleapis.com の BlazeFace short range のモデル（float16・約 230 KB）
  *
- * 読み込み元を替える設定は持たない。版の設定（`__bh.opts`）は WACZ に残らないので、替えると何を読んだかが
+ * 読み込み元を替える設定は持たない。バージョンの設定（`__bh.opts`）は WACZ に残らないので、替えると何を読んだかが
  * 記録から言えなくなる。読んだ物は通信の記録として WARC に残る。
  *
  * **`catalog.json` で `default: false`。** 走らせると頁ごとに WASM の約 11 MB を取りに行く。名指したクロールでだけ走る。
- * 1.x の `@mediapipe/tasks-vision` は使い方の統計を外（`odml.pa.googleapis.com`）へ送るので、0.10 の版に留める。
+ * 1.x の `@mediapipe/tasks-vision` は使い方の統計を外（`odml.pa.googleapis.com`）へ送るので、0.10 のバージョンに留める。
  *
  * ライブラリの license は Apache-2.0（https://www.apache.org/licenses/LICENSE-2.0 ・束ねた JS の先頭にも書く）。
  *
