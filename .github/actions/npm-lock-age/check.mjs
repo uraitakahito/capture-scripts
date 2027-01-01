@@ -16,7 +16,7 @@
  *
  * ## 見るもの
  *
- * lock (lockfileVersion 2・3) の `packages` の、`node_modules/` の下の項のすべて (バージョンが連れてきた
+ * lock (lockfileVersion 2・3) の `packages` の、`node_modules/` の下の項の全て (バージョンが連れてきた
  * 依存も)。名前ごとに registry に 1 度だけ聞き (`GET <registry>/<名前>` の `time`)、公開の時刻が
  * **今から 72 時間前より後**なら落とす。比べるのは「今」なので、若いバージョンを入れた PR は、
  * 72 時間が過ぎてから流し直せば通る (pnpm の minimumReleaseAge と同じ考え)。
