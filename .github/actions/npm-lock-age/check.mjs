@@ -1,35 +1,35 @@
 #!/usr/bin/env node
 /**
- * npm の `package-lock.json` に、npm の registry に公開されてから **72 時間に満たない版**が
+ * npm の `package-lock.json` に、npm の registry に公開されてから **72 時間に満たないバージョン**が
  * 載っていないかを見る (CAPTURE-519)。同じ folder の `action.yml` が、ほかの repo の CI から呼ぶ。
  *
  * ## なぜ要るのか
  *
- * Web Capture の依存は、公開から 72 時間を過ぎた版だけを使う。npm の project には `.npmrc` の
+ * Web Capture の依存は、公開から 72 時間を過ぎたバージョンだけを使う。npm の project には `.npmrc` の
  * `min-release-age=3` を置いたが、npm はそれを**木を組む時**(lock の無い `npm install`・
  * 新しい依存を足す `npm install`・`npm update`) にしか使わない。`npm ci` と、lock の在る
- * `npm install` は lock に載った版を照らさない (npm 11.20.0 で試した)。Dependabot は `.npmrc` の
+ * `npm install` は lock に載ったバージョンを照らさない (npm 11.20.0 で試した)。Dependabot は `.npmrc` の
  * 値と cooldown の長い方を守るが、security の更新では外す。手で書いた lock も照らされない。
- * lock に若い版が載る道を、CI で塞ぐ。
+ * lock に若いバージョンが載る道を、CI で塞ぐ。
  *
  * 考えは capture-scheduler の `check:lock-age` (CAPTURE-515。Windmill の bun.lock を見る) と同じ。
  *
  * ## 見るもの
  *
- * lock (lockfileVersion 2・3) の `packages` の、`node_modules/` の下の項のすべて (版が連れてきた
+ * lock (lockfileVersion 2・3) の `packages` の、`node_modules/` の下の項のすべて (バージョンが連れてきた
  * 依存も)。名前ごとに registry に 1 度だけ聞き (`GET <registry>/<名前>` の `time`)、公開の時刻が
- * **今から 72 時間前より後**なら落とす。比べるのは「今」なので、若い版を入れた PR は、
+ * **今から 72 時間前より後**なら落とす。比べるのは「今」なので、若いバージョンを入れた PR は、
  * 72 時間が過ぎてから流し直せば通る (pnpm の minimumReleaseAge と同じ考え)。
  *
  * 見ない項: 根 (`""`)・workspace の folder (`node_modules/` の下に無い項) と、そこへの
- * symlink (`link: true`)・親の tarball に入って来る物 (`inBundle: true`。版は親が決める)。
- * 聞く名前と版は、npm ci が取りに行く `resolved` の tarball の path から取り、項の名前・
+ * symlink (`link: true`)・親の tarball に入って来る物 (`inBundle: true`。バージョンは親が決める)。
+ * 聞く名前とバージョンは、npm ci が取りに行く `resolved` の tarball の path から取り、項の名前・
  * `version` と食い違えば落とす。
  *
  * ## 通さないもの (fail closed)
  *
- *   - registry に届かない・5xx か 429 が続く —— 公開の時刻が分からない版は通さない
- *   - registry がその版を知らない (`time` に無い)
+ *   - registry に届かない・5xx か 429 が続く —— 公開の時刻が分からないバージョンは通さない
+ *   - registry がそのバージョンを知らない (`time` に無い)
  *   - 読めない lock —— JSON にならない・lockfileVersion が 2・3 でない・`packages` が object
  *     でない・`version` か `resolved` が無い・`resolved` が npm の registry の tarball でない
  *     (git・file・ほかの registry)・見る項が 1 つも無い。読めない物を黙って飛ばすと、
@@ -45,7 +45,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** 公開から、この時間が過ぎた版だけを通す。 */
+/** 公開から、この時間が過ぎたバージョンだけを通す。 */
 export const MIN_AGE_HOURS = 72;
 
 export const REGISTRY = "https://registry.npmjs.org";
@@ -100,8 +100,8 @@ export const parseLock = (file, text) => {
       problems.push(`${file}: "${key}" に version か resolved が無い`);
       continue;
     }
-    // npm ci が取りに行くのは resolved の tarball。聞くのは、そこから取った名前と版にし、
-    // name・version と食い違えば落とす (version だけ古く、resolved が若い版を指す lock を通さない)。
+    // npm ci が取りに行くのは resolved の tarball。聞くのは、そこから取った名前とバージョンにし、
+    // name・version と食い違えば落とす (version だけ古く、resolved が若いバージョンを指す lock を通さない)。
     const tarball = tarballOf(resolved);
     if (tarball === undefined) {
       problems.push(`${file}: "${key}" が npm の registry の tarball を指していない: ${resolved}`);
@@ -117,13 +117,13 @@ export const parseLock = (file, text) => {
   }
   // 見る項が 1 つも無い lock は、壊れているか、渡す path を取り違えている。
   if (packages.length === 0 && problems.length === 0) {
-    problems.push(`${file}: 見る項 (node_modules/ の下の registry の版) が 1 つも無い`);
+    problems.push(`${file}: 見る項 (node_modules/ の下の registry のバージョン) が 1 つも無い`);
   }
   return { packages, problems };
 };
 
 /**
- * `https://registry.npmjs.org/<名前>/-/<名前の最後の部分>-<版>.tgz` から名前と版を取る。
+ * `https://registry.npmjs.org/<名前>/-/<名前の最後の部分>-<バージョン>.tgz` から名前とバージョンを取る。
  * 形が違えば undefined。
  * @param {string} resolved
  * @returns {{ name: string, version: string } | undefined}
@@ -162,7 +162,7 @@ const pool = async (items, limit, fn) => {
 };
 
 /**
- * 載っている版を、公開の時刻で判じる。`now` と `fetchTimes` を受けるのは試験のため。
+ * 載っているバージョンを、公開の時刻で判じる。`now` と `fetchTimes` を受けるのは試験のため。
  * 名前ごとに 1 度だけ聞く。
  * @param {{ packages: readonly LockedPackage[], now: Date, fetchTimes: FetchTimes }} args
  * @returns {Promise<{ ok: string[], problems: string[] }>}
@@ -190,7 +190,7 @@ export const judge = async ({ packages, now, fetchTimes }) => {
     const answer = answers[i];
     if (answer.times === undefined) {
       problems.push(
-        `${name}: registry に公開の時刻を聞けなかった (${answer.error})。分からない版は通さない`,
+        `${name}: registry に公開の時刻を聞けなかった (${answer.error})。分からないバージョンは通さない`,
       );
       return;
     }
@@ -202,7 +202,7 @@ export const judge = async ({ packages, now, fetchTimes }) => {
       const published = answer.times[version];
       const at = published === undefined ? Number.NaN : Date.parse(published);
       if (Number.isNaN(at)) {
-        problems.push(`${name}@${version}: registry の time にこの版が無い — ${where}`);
+        problems.push(`${name}@${version}: registry の time にこのバージョンが無い — ${where}`);
         continue;
       }
       const hours = Math.floor((now.getTime() - at) / 3_600_000);
@@ -287,21 +287,21 @@ export const main = async (files) => {
 
   const judged = await judge({ packages, now: new Date(), fetchTimes: registryTimes() });
   problems.push(...judged.problems);
-  if (github) console.log("::group::通した版");
+  if (github) console.log("::group::通したバージョン");
   for (const line of judged.ok) console.log(`  ✓ ${line}`);
   if (github) console.log("::endgroup::");
 
   if (problems.length > 0) {
-    console.error(`\nnpm の lock に、通せない版がある:\n`);
+    console.error(`\nnpm の lock に、通せないバージョンがある:\n`);
     for (const p of problems) console.error(github ? `::error::${p}` : `  ✗ ${p}`);
     console.error(
-      `\n── ${problems.length} 件。若い版は lock を戻すか、${MIN_AGE_HOURS} 時間が過ぎてから流し直す。` +
-        `registry に聞けなかった版は、registry が応えるようになってから流し直す。`,
+      `\n── ${problems.length} 件。若いバージョンは lock を戻すか、${MIN_AGE_HOURS} 時間が過ぎてから流し直す。` +
+        `registry に聞けなかったバージョンは、registry が応えるようになってから流し直す。`,
     );
     return 1;
   }
   console.log(
-    `✓ npm-lock-age: lock ${files.length} 本・版 ${judged.ok.length} 個、` +
+    `✓ npm-lock-age: lock ${files.length} 本・バージョン ${judged.ok.length} 個、` +
       `どれも公開から ${MIN_AGE_HOURS} 時間を過ぎている`,
   );
   return 0;

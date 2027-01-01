@@ -160,7 +160,7 @@ const fail = (message) => problems.push(message);
 
 for (const [name, spec] of Object.entries(BUNDLES)) {
   for (const [identifier, pkg] of Object.entries(spec.versions)) {
-    if (!spec.packages.includes(pkg)) fail(`tools/bundle.mjs の ${name}: 版を読む ${pkg} (${identifier}) が packages に無い`);
+    if (!spec.packages.includes(pkg)) fail(`tools/bundle.mjs の ${name}: バージョンを読む ${pkg} (${identifier}) が packages に無い`);
   }
 }
 

@@ -1,4 +1,4 @@
-# npm の package-lock.json に、公開から 72 時間に満たない版が載っていないかを見る (CAPTURE-519)。
+# npm の package-lock.json に、公開から 72 時間に満たないバージョンが載っていないかを見る (CAPTURE-519)。
 # 中身と訳は同じ folder の check.mjs の頭に書いた。
 #
 # 呼ぶ側 (Web Capture の npm の project を持つ repo) は、commit の SHA で引く:
@@ -7,11 +7,11 @@
 #     with:
 #       lockfiles: docs-site/package-lock.json
 #
-# 依存を入れずに走る (node の組み込みだけ)。npm ci の前に置けば、若い版を入れる前に止まる。
+# 依存を入れずに走る (node の組み込みだけ)。npm ci の前に置けば、若いバージョンを入れる前に止まる。
 # node は用意しない: runner の node (18 以上) で走る。setup-node の後に置けば、その node で走る。
 # registry に届かない時は落ちる (fail closed)。
 name: npm lock age
-description: package-lock.json に載る版が、npm の registry に公開されてから 72 時間を過ぎているかを見る
+description: package-lock.json に載るバージョンが、npm の registry に公開されてから 72 時間を過ぎているかを見る
 inputs:
   lockfiles:
     description: 見る package-lock.json の path (checkout の根から)。空白か改行で区切って、いくつでも
@@ -19,7 +19,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: npm の lock に 72 時間未満の版が無いか
+    - name: npm の lock に 72 時間未満のバージョンが無いか
       shell: bash
       env:
         LOCKFILES: ${{ inputs.lockfiles }}
